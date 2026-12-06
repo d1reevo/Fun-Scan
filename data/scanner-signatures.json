@@ -1,0 +1,3766 @@
+{
+  "version": "2026.12.05",
+  "generatedAt": "2026-12-05T22:07:59.895Z",
+  "sourceSummary": {
+    "forumModsCount": 132,
+    "allowedModsCount": 61,
+    "funtestSamplesCount": 34
+  },
+  "rules": [
+    {
+      "id": "cheat-nursultan",
+      "name": "Nursultan (Nurik)",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "nursultan",
+        "nurik.cc",
+        "nursultanclient",
+        "nurik_dlc",
+        "c:\\nursultan"
+      ],
+      "description": "Известный платный СНГ чит-клиент Nursultan / Nurik.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-celestial",
+      "name": "Celestial (Celka)",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "celestial",
+        "celka",
+        "celestial.pub",
+        "celestialclient",
+        "c:\\celestial"
+      ],
+      "description": "Популярный чит-клиент Celestial / Celka.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-expensive",
+      "name": "Expensive Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "expensiveclient",
+        "im.expensive",
+        "expensive.su",
+        "expensive_dlc",
+        "c:\\expensive"
+      ],
+      "description": "Чит-клиент Expensive и его форки/DLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-delta",
+      "name": "Delta Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "deltaclient",
+        "delta.mixins.json",
+        "delta_client",
+        "c:\\delta"
+      ],
+      "description": "Чит-клиент Delta Client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-wexside",
+      "name": "Wexside (Wexise)",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "wexside",
+        "wexise",
+        "wexside.ru",
+        "c:\\wexside"
+      ],
+      "description": "Чит-клиент Wexside / Wexise.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-akrien",
+      "name": "Akrien Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "akrien",
+        "akrienclient",
+        "akrien_anti",
+        "c:\\akrien"
+      ],
+      "description": "Чит-клиент Akrien.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-wild",
+      "name": "Wild Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "wildclient",
+        "org/wild/mixin",
+        "org/wild/accessor",
+        "wild_mixins.json",
+        "wild-1.21"
+      ],
+      "description": "Чит-клиент Wild Client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-arbuz",
+      "name": "Arbuz Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "arbuzclient",
+        "arbuzdlc",
+        "arbuz.cc",
+        "arbuz-client",
+        "arbuz.jar"
+      ],
+      "description": "Чит-клиент Arbuz / ArbuzDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-excellent",
+      "name": "Excellent Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "excellentclient",
+        "dev.excellent",
+        "excellent.dlc",
+        "c:\\excellent"
+      ],
+      "description": "Чит-клиент Excellent / ExcellentDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-eternity",
+      "name": "Eternity Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "eternityclient",
+        "eternitydlc",
+        "eternity.cc"
+      ],
+      "description": "Чит-клиент Eternity.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-relake",
+      "name": "Relake Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "relakeclient",
+        "relake.dlc",
+        "relake.cc",
+        "relake.jar"
+      ],
+      "description": "Чит-клиент Relake.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-rockstar",
+      "name": "Rockstar Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "rockstarclient",
+        "moscow.rockstar",
+        "rockstar.su",
+        "c:\\rockstar"
+      ],
+      "description": "Чит-клиент Rockstar.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-troxill",
+      "name": "Troxill Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "troxill",
+        "troxillclient",
+        "troxill.cc"
+      ],
+      "description": "Чит-клиент Troxill.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-neverlose",
+      "name": "Neverlose",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "neverlose.cc",
+        "neverlose_mc",
+        "neverloseclient"
+      ],
+      "description": "Инжектор / чит-клиент Neverlose.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-minced",
+      "name": "Minced Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mincedclient",
+        "ru.minced",
+        "minced.cc",
+        "c:\\minced"
+      ],
+      "description": "Чит-клиент Minced.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-liminar",
+      "name": "Liminar / Ghost / Crack",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "liminar",
+        "liminarghost",
+        "liminarcrack",
+        "liminardlc"
+      ],
+      "description": "Чит-клиент Liminar, LiminarGhost и кряки.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-paranoid",
+      "name": "Paranoid Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "paranoidclient",
+        "paranoid.dlc",
+        "paranoid_cheat"
+      ],
+      "description": "Чит-клиент Paranoid.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-deadcode",
+      "name": "Deadcode",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "deadcode",
+        "deadcodeclient",
+        "deadcode.hack"
+      ],
+      "description": "Чит-клиент Deadcode.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-zamorozka",
+      "name": "Zamorozka",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "zamorozka",
+        "zamorozkaclient"
+      ],
+      "description": "Чит-клиент Zamorozka.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-thunderhack",
+      "name": "ThunderHack",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "thunderhack",
+        "thunder.hack",
+        "thunderhack-recode"
+      ],
+      "description": "Чит-клиент ThunderHack.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-catlean",
+      "name": "CatLean",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "catlean",
+        "catleanclient",
+        "catlean.cc"
+      ],
+      "description": "Чит-клиент CatLean.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-catlavan",
+      "name": "Catlavan",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "catlavan",
+        "catlavanclient",
+        "c:\\catlavan"
+      ],
+      "description": "Чит-клиент Catlavan.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-cortex",
+      "name": "Cortex / CortexDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "cortex_recovery",
+        "cortex-hooks",
+        "cortexdlc",
+        "cortex.mixins.json"
+      ],
+      "description": "Чит-клиент Cortex / CortexDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-mhub",
+      "name": "MHUB Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mhub.exe",
+        "mhub.jar",
+        "mhubclient",
+        "mhub.dlc",
+        "mhub_loader"
+      ],
+      "description": "Чит-клиент / лоадер MHUB.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-zenith",
+      "name": "Zenith Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "zenithclient",
+        "zenithdlc",
+        "zenith.cc"
+      ],
+      "description": "Чит-клиент Zenith.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-shpak",
+      "name": "Shpak Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "shpakclient",
+        "shpakdlc",
+        "shpak_cheat"
+      ],
+      "description": "Чит-клиент Shpak.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-meow",
+      "name": "Meow / MeowDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "meowdlc",
+        "assets/meow/",
+        "meow/shaders/core/chams_"
+      ],
+      "description": "Чит-клиент Meow / MeowDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-kitsune",
+      "name": "Kitsune Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "kitsunedlc",
+        "kitsuneclient",
+        "kitsune.cc"
+      ],
+      "description": "Чит-клиент Kitsune.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-systemdlc",
+      "name": "SystemDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "systemdlc",
+        "system.dlc",
+        "system_dlc"
+      ],
+      "description": "Чит-клиент SystemDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-nightix",
+      "name": "Nightix / NightDLC / NightShift",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "nightix",
+        "nightix_2.json",
+        "nightix.mixins.json",
+        "nightdlc",
+        "nightshift_client"
+      ],
+      "description": "Чит-клиенты Nightix, NightDLC и NightShift.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-velka",
+      "name": "VelkaDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "velkadlc",
+        "velka.dlc"
+      ],
+      "description": "Чит-клиент VelkaDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-alekdlc",
+      "name": "AlekDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "alekdlc",
+        "alek.dlc"
+      ],
+      "description": "Чит-клиент AlekDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-waynedlc",
+      "name": "WayneDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "waynedlc",
+        "wayne.dlc"
+      ],
+      "description": "Чит-клиент WayneDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-deluxedlc",
+      "name": "DeluxeDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "deluxedlc",
+        "deluxe.dlc"
+      ],
+      "description": "Чит-клиент DeluxeDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-alphadlc",
+      "name": "AlphaDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "alphadlc",
+        "alphadlctargetbridge",
+        "alpha.dlc"
+      ],
+      "description": "Чит-клиент AlphaDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-auroradlc",
+      "name": "AuroraDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "auroradlc",
+        "aurora.dlc"
+      ],
+      "description": "Чит-клиент AuroraDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-extinctdlc",
+      "name": "ExtinctDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "extinctdlc",
+        "extinct.dlc"
+      ],
+      "description": "Чит-клиент ExtinctDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-apexdlc",
+      "name": "ApexDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "apexdlc",
+        "assets/apex/shaders/effects/frag_effect_scan",
+        "apex.dlc"
+      ],
+      "description": "Чит-клиент ApexDLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-britva",
+      "name": "Britva Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "britvaclient",
+        "britvadlc",
+        "britva.jar",
+        "britva.exe"
+      ],
+      "description": "Чит-клиент Britva.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-takker",
+      "name": "Takker Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "takker",
+        "takkerclient",
+        "takkerdlc"
+      ],
+      "description": "Чит-клиент Takker.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-faker",
+      "name": "Faker Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "fakerclient",
+        "fakerdlc",
+        "faker.cheat"
+      ],
+      "description": "Чит-клиент Faker.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-xameleon",
+      "name": "Xameleon Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "xameleon",
+        "xameleonclient",
+        "xameleondlc"
+      ],
+      "description": "Чит-клиент Xameleon.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-vec",
+      "name": "Vec Client / Injector",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "vec.dll",
+        "vecclient",
+        "vecdlc"
+      ],
+      "description": "Чит-клиент / DLL Vec.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-rich",
+      "name": "Rich Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "fun/rich/rich.class",
+        "fun.rich.mixins",
+        "richclient",
+        "rich_client"
+      ],
+      "description": "Чит-клиент Rich.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-flowclient",
+      "name": "FlowClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "flowclient",
+        "flow.dlc"
+      ],
+      "description": "Чит-клиент FlowClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-releon",
+      "name": "Releon Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "releonclient",
+        "releondlc",
+        "releon.jar"
+      ],
+      "description": "Чит-клиент Releon.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-leet",
+      "name": "Leet Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "leetclient",
+        "leet.dlc",
+        "1337client"
+      ],
+      "description": "Чит-клиент Leet.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-fluger",
+      "name": "FlugerClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "flugerclient",
+        "fluger.dlc",
+        "fluger.jar"
+      ],
+      "description": "Чит-клиент FlugerClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-bloody",
+      "name": "BloodyClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "bloodyclient",
+        "bloodydlc"
+      ],
+      "description": "Чит-клиент BloodyClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-westra",
+      "name": "Westra Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "westraclient",
+        "westradlc",
+        "westra.jar",
+        "westra.exe"
+      ],
+      "description": "Чит-клиент Westra.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-mercury",
+      "name": "Mercury Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mercuryclient",
+        "mercurydlc"
+      ],
+      "description": "Чит-клиент Mercury.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-neverix",
+      "name": "NeverixClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "neverixclient",
+        "neverix"
+      ],
+      "description": "Чит-клиент NeverixClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-nixclient",
+      "name": "Nixclient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "nixclient",
+        "nix.dlc"
+      ],
+      "description": "Чит-клиент Nixclient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-neverbuy",
+      "name": "Neverbuy",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "neverbuy",
+        "neverbuy.jar"
+      ],
+      "description": "Запрещённый мод/клиент Neverbuy (автопокупка).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-gtech",
+      "name": "Gtech Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "gtechclient",
+        "gtechdlc"
+      ],
+      "description": "Чит-клиент Gtech.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-venus",
+      "name": "Venus Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "venusclient",
+        "venusdlc"
+      ],
+      "description": "Чит-клиент Venus.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-sadness",
+      "name": "Sadness Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "sadnessclient",
+        "sadnessdlc"
+      ],
+      "description": "Чит-клиент Sadness.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-moonlight-cheat",
+      "name": "MoonLight Cheat",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "moonlight.dlc",
+        "moonlight_cheat",
+        "moonlighthack"
+      ],
+      "description": "Чит-клиент MoonLight (не путать с разрешённым MoonLightClient).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-nexis",
+      "name": "Nexis Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "nexisclient",
+        "nexisdlc"
+      ],
+      "description": "Чит-клиент Nexis.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-mionrecode",
+      "name": "MionRecode",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mionrecode",
+        "mion.recode"
+      ],
+      "description": "Чит-клиент MionRecode.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-essence",
+      "name": "Essence Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "essenceclient",
+        "essencedlc"
+      ],
+      "description": "Чит-клиент Essence.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-wissend",
+      "name": "Wissend Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "wissend",
+        "wissendclient"
+      ],
+      "description": "Чит-клиент Wissend.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-cataclysm",
+      "name": "Cataclysm Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "cataclysmclient",
+        "cataclysm.dlc"
+      ],
+      "description": "Чит-клиент Cataclysm.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-newcode",
+      "name": "Newcode Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "newcodeclient",
+        "newcode.dlc"
+      ],
+      "description": "Чит-клиент Newcode.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-hachrecode",
+      "name": "Hachrecode",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "hachrecode",
+        "hach.recode"
+      ],
+      "description": "Чит-клиент Hachrecode.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-avalone",
+      "name": "Avalone Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "avaloneclient",
+        "avalonedlc"
+      ],
+      "description": "Чит-клиент Avalone.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-lightning",
+      "name": "Lightning Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "lightningclient",
+        "lightningdlc"
+      ],
+      "description": "Чит-клиент Lightning.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-nemezida",
+      "name": "Nemezida Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "nemezida",
+        "nemezidaclient",
+        "nemezidadlc"
+      ],
+      "description": "Чит-клиент Nemezida.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-rubyclient",
+      "name": "RubyClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "rubyclient",
+        "rubydlc"
+      ],
+      "description": "Чит-клиент RubyClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-imperator",
+      "name": "Imperator Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "imperatorclient",
+        "imperatordlc"
+      ],
+      "description": "Чит-клиент Imperator.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-darkproject",
+      "name": "DarkProject",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "darkproject",
+        "darkprojectclient"
+      ],
+      "description": "Чит-клиент DarkProject.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-aegis",
+      "name": "Aegis Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "aegisclient",
+        "aegisdlc"
+      ],
+      "description": "Чит-клиент Aegis.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-verist",
+      "name": "Verist Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "verist",
+        "veristclient",
+        "veristdlc"
+      ],
+      "description": "Чит-клиент Verist.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-centric",
+      "name": "Centric Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "centric",
+        "centricclient",
+        "centricdlc"
+      ],
+      "description": "Чит-клиент Centric.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-blessed",
+      "name": "Blessed Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "blessedclient",
+        "blesseddlc"
+      ],
+      "description": "Чит-клиент Blessed.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-phasma",
+      "name": "Phasma Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "phasmaclient",
+        "phasmadlc"
+      ],
+      "description": "Чит-клиент Phasma.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-niobium",
+      "name": "Niobium Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "niobium",
+        "niobiumclient"
+      ],
+      "description": "Чит-клиент Niobium.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-dreampool",
+      "name": "DreamPool",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "dreampool",
+        "dreampoolclient"
+      ],
+      "description": "Чит-клиент DreamPool.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-404client",
+      "name": "404client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "404client",
+        "client404"
+      ],
+      "description": "Чит-клиент 404client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-softhider",
+      "name": "SoftHider",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "softhider",
+        "soft-hider"
+      ],
+      "description": "Утилита скрытия читов SoftHider.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-decision",
+      "name": "Decision Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "decisionclient",
+        "decisiondlc"
+      ],
+      "description": "Чит-клиент Decision.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-ammit",
+      "name": "Ammit Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "ammitclient",
+        "ammitdlc"
+      ],
+      "description": "Чит-клиент Ammit.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-wayland",
+      "name": "Wayland Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "waylandclient",
+        "waylanddlc"
+      ],
+      "description": "Чит-клиент Wayland.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-rocksnow",
+      "name": "RockSnow",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "rocksnow",
+        "rocksnowclient"
+      ],
+      "description": "Чит-клиент RockSnow.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-delight",
+      "name": "Delight Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "delightclient",
+        "delightdlc"
+      ],
+      "description": "Чит-клиент Delight.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-kwish",
+      "name": "Kwish Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "kwish",
+        "kwishclient"
+      ],
+      "description": "Чит-клиент Kwish.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-newlight",
+      "name": "Newlight Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "newlightclient",
+        "newlightdlc"
+      ],
+      "description": "Чит-клиент Newlight.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-hider",
+      "name": "Hider Cheat Tool",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "cheathider",
+        "modhider",
+        "hider.jar",
+        "hider.dll"
+      ],
+      "description": "Инструмент скрытия запрещённых модов Hider.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-quick",
+      "name": "Quick Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "quickclient",
+        "quickdlc"
+      ],
+      "description": "Чит-клиент Quick.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-hotspot-cheat",
+      "name": "HotSpot Cheat / DLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "hotspotclient",
+        "hotspot.dlc",
+        "hotspot_cheat"
+      ],
+      "description": "Чит-клиент HotSpot DLC.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-exploitclient",
+      "name": "ExploitClient",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "exploitclient",
+        "exploit.dlc"
+      ],
+      "description": "Чит-клиент ExploitClient.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-proxycheat",
+      "name": "ProxyCheat",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "proxycheat",
+        "proxy-cheat"
+      ],
+      "description": "Чит-клиент ProxyCheat.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-cheatutils",
+      "name": "CheatUtils",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "cheatutils",
+        "com.zergatul.cheatutils"
+      ],
+      "description": "Запрещённый мод/чит CheatUtils.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-injecthb",
+      "name": "InjectHB",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "injecthb",
+        "inject_hb"
+      ],
+      "description": "Инжектор хитбоксов InjectHB.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-vexoradlc",
+      "name": "VexoraDLC",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "vexoradlc",
+        "vexora.dlc"
+      ],
+      "description": "Чит-клиент VexoraDLC (часто маскируется под assisant-fps).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-whitbox",
+      "name": "WhitBox",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "org/werhovnyi/whitbox",
+        "whitbox.mixins.json",
+        "whitbox.client.mixins.json",
+        "whitedev_a"
+      ],
+      "description": "Скрытый чит WhitBox (часто маскируется под Architectury API).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-spookybuy",
+      "name": "SpookyBuy",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "spookybuy",
+        "ru/nedan/spookybuy",
+        "ru.nedan.spookybuy"
+      ],
+      "description": "Запрещённый мод автопокупки SpookyBuy.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-winlose",
+      "name": "WinLose",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "ru/winlose/winloseclient",
+        "winlose-1.0"
+      ],
+      "description": "Чит-клиент WinLose.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-exortware",
+      "name": "Exortware",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "exortware",
+        "tech.exortware.mixins",
+        "exortware.mixins.json"
+      ],
+      "description": "Чит-клиент Exortware.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-exosware",
+      "name": "Exosware",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "exosware",
+        "ru/levin/exosware",
+        "exosware.mixins.json"
+      ],
+      "description": "Чит-клиент Exosware.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-delora",
+      "name": "Delora Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "deloraclient",
+        "eom/delora/",
+        "eom.delora.mixins",
+        "delora-client.mixins.json"
+      ],
+      "description": "Чит-клиент Delora.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-mytheria-crack",
+      "name": "Mytheria (Modified / Crack)",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mitheria",
+        "macan/nativeguard",
+        "aethereal/autobuy",
+        "aethereal/api/obfuscate"
+      ],
+      "description": "Модифицированная / взломанная мультимодификация на базе Mytheria (официальная версия разрешена, кряки запрещены).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-pulse-cheat",
+      "name": "Pulse / puIse Cheat",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "puise-mod",
+        "ineedweed",
+        "ol/yv75/edv6",
+        "pulseclient",
+        "pulsedlc"
+      ],
+      "description": "Чит-клиент Pulse / puIse (не путать с разрешённым PulseVisuals).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-clampss",
+      "name": "Clampss Cheat",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "assets/clampss/",
+        "clampss-fabric",
+        "assets/exelauncher/myapp.exe"
+      ],
+      "description": "Чит-мод Clampss с битым ZIP-заголовком и встроенным .exe.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-doomsday",
+      "name": "DoomsDay Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "doomsdayclient",
+        "doomsday.jar",
+        "doomsday_loader"
+      ],
+      "description": "Ghost/инжект чит DoomsDay.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-liquidbounce",
+      "name": "LiquidBounce",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "liquidbounce",
+        "net.ccbluex.liquidbounce"
+      ],
+      "description": "Чит-клиент LiquidBounce.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-meteor",
+      "name": "Meteor Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "meteorclient",
+        "meteordevelopment/meteorclient"
+      ],
+      "description": "Чит-клиент Meteor Client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-wurst",
+      "name": "Wurst Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "wurstclient",
+        "net.wurstclient"
+      ],
+      "description": "Чит-клиент Wurst Client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-impact",
+      "name": "Impact Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "impactclient",
+        "clientapi/impact"
+      ],
+      "description": "Чит-клиент Impact Client.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-aristois",
+      "name": "Aristois",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "aristois",
+        "me.deftware"
+      ],
+      "description": "Чит-клиент Aristois.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-xray",
+      "name": "X-Ray",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "xray_ultimate",
+        "advanced-xray",
+        "xray.mod",
+        "xrayclient"
+      ],
+      "description": "Запрещённый мод/ресурспак X-Ray.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-flux",
+      "name": "Flux Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "fluxclient",
+        "today.flux"
+      ],
+      "description": "Чит-клиент Flux.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-huzuni",
+      "name": "Huzuni",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "huzuni",
+        "net.halalaboos.huzuni"
+      ],
+      "description": "Чит-клиент Huzuni.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-rusherhack",
+      "name": "RusherHack",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "rusherhack",
+        "org.rusherhack"
+      ],
+      "description": "Чит-клиент RusherHack.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-vape",
+      "name": "Vape Ghost Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "vape.gg",
+        "vape_v4",
+        "vapelite",
+        "manthe.vape"
+      ],
+      "description": "Ghost-чит Vape V4 / Vape Lite.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-inertia",
+      "name": "Inertia Client",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "inertiaclient",
+        "me.inertia"
+      ],
+      "description": "Чит-клиент Inertia.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-bleachhack",
+      "name": "BleachHack",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "bleachhack",
+        "org.bleachhack"
+      ],
+      "description": "Чит-клиент BleachHack.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-mathax",
+      "name": "MatHax",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mathax",
+        "mathaxclient"
+      ],
+      "description": "Чит-клиент MatHax.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-baritone",
+      "name": "Baritone",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "jar",
+        "process",
+        "dll",
+        "memory",
+        "prefetch",
+        "registry",
+        "config",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "baritone/api/",
+        "baritone/command/",
+        "baritone/behavior/",
+        "cabaletta/baritone"
+      ],
+      "description": "Запрещённый бот автоматизации Baritone.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-freecam",
+      "name": "FreeCam",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "freecam"
+      ],
+      "description": "Свободная камера (FreeCam) — запрещена на FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-antiinvis",
+      "name": "AntiInvis / TrueSight",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "antiinvis",
+        "antiinvisible",
+        "truesight"
+      ],
+      "description": "Обнаружение невидимых игроков — строго запрещено.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-autobuy",
+      "name": "AutoBuy / AutoSell / AucHelper",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "autobuy",
+        "autosell",
+        "automyst",
+        "auchelper",
+        "funtime-ah-helper",
+        "donutauctions"
+      ],
+      "description": "Автоматизация аукциона и покупки — строго запрещена.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-autoattack",
+      "name": "AutoAttack / TriggerBot / KillAura",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "autoattack",
+        "triggerbot",
+        "killaura",
+        "aimassist",
+        "aimbot"
+      ],
+      "description": "Автоматизация PvP и наведения — строго запрещено.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-autofish",
+      "name": "AutoFish",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "autofish"
+      ],
+      "description": "Автоматическая рыбалка (AutoFish) — запрещена.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-cheststealer",
+      "name": "ChestStealer",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "cheststealer"
+      ],
+      "description": "Автоматический сбор лута из сундуков — запрещён.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-autototem",
+      "name": "AutoTotem / InventoryTotem / ItemSwap / ItemSave",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "autototem",
+        "inventorytotem",
+        "hovertotem",
+        "legittotem",
+        "itemswap",
+        "itemsave",
+        "toolsave",
+        "savetool"
+      ],
+      "description": "Автототем, ItemSwap или ItemSave/ToolSave — строго запрещены на FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-hitboxes-esp",
+      "name": "Hitboxes / ESP",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "hitboxes",
+        "esprenderer",
+        "playeresp",
+        "blockesp",
+        "storageesp"
+      ],
+      "description": "Изменение хитбоксов или подсветка ESP — строго запрещены.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-topkacasino",
+      "name": "TopkaCasino / AutoCasino / DiamondGen",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "topkacasino",
+        "autocasino",
+        "diamondgen"
+      ],
+      "description": "Запрещённые моды автоматизации/генерации ресурсов.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-visual-cheat-helpers",
+      "name": "NoRender / NoFog",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "norender",
+        "nofog"
+      ],
+      "description": "Удаление тумана/эффектов или скрытие рендера — проверьте соответствие правилам FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-healthbars",
+      "name": "MobHealthBar / HealthBarPlus / Neat",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "mobhealthbar",
+        "healthbarplus",
+        "neat-1.",
+        "vazkii/neat"
+      ],
+      "description": "Индикаторы здоровья над целями вне разрешённого списка запрещены.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-building-tweaks",
+      "name": "Litematica / Schematica / Tweakeroo / WorldEdit",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "litematica",
+        "schematica",
+        "tweakeroo",
+        "worldedit",
+        "accurateblockplacement",
+        "accurate-block-placement"
+      ],
+      "description": "Схематики и строительные твики (Litematica, Schematica, Tweakeroo, WorldEdit) запрещены на FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-inventory-pvp",
+      "name": "InventoryProfilesNext / BetterPvP / UseTracker",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "inventoryprofilesnext",
+        "inventory-profiles-next",
+        "betterpvp",
+        "better-pvp",
+        "usetracker"
+      ],
+      "description": "Запрещённые утилиты инвентаря и PvP (InventoryProfilesNext, BetterPvP, UseTracker).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-misc-forbidden",
+      "name": "ChunkAnimator / CleanCut / Hwyla",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "chunkanimator",
+        "chunk-animator",
+        "cleancut",
+        "hwyla"
+      ],
+      "description": "Моды из запрещённого списка модификаций FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-recording-conditional",
+      "name": "ReplayMod / FlashBack (Условно)",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "replaymod",
+        "flashback"
+      ],
+      "description": "Моды для записи экрана запрещены без специального разрешения администрации (медиа).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "prot-known-packers",
+      "name": "Протекторы и обфускаторы читов",
+      "category": "mod",
+      "severity": "critical",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "CodexGuard",
+        "aethereal/api/Obfuscate",
+        "aethereal/api/Virtualization",
+        "antidaunleak/api",
+        "com/adl/nativeprotect",
+        "macan/nativeguard",
+        "moscow/mytheria/protection",
+        "ru/dreamix/protection",
+        "ru/kotopushka/compiler",
+        "ru/dreamix/fabricloader",
+        "dvm/internal/misc/vm",
+        "codexguard",
+        "aethereal/api/obfuscate",
+        "aethereal/api/virtualization"
+      ],
+      "description": "Коммерческие протекторы и шифровальщики JVM, используемые чит-клиентами.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "prot-suspicious-mixins",
+      "name": "Известные пакеты mixin чит-сборок",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "CodexGuardAssets",
+        "CodexGuardUz0TudC5l.CodexGuardgHIsFsRr4gESCk",
+        "Eom.Delora.mixins",
+        "client.recovered.fabric.mixin.diagnostic",
+        "client.recovered.fabric.mixin.hooks",
+        "client.recovered.fabric.mixin.profile",
+        "dev.bustfps.mixin",
+        "fun.rich.mixins",
+        "moscow.mytheria.mixin",
+        "org.wild.mixin",
+        "platform.inject",
+        "prince.dev.mixin",
+        "recovered.fabric.mixin.diagnostic",
+        "recovered.fabric.mixin.profile",
+        "ru.nedan.spookybuy.mixin",
+        "ru.white.mixin",
+        "tech.exortware.mixins"
+      ],
+      "description": "Mixin-конфигурации и пакеты перехвата из базы образцов читов.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "prot-runtime-droppers",
+      "name": "Скрытые runtime-файлы и виртуальные контейнеры (.dvm / .dbd)",
+      "category": "mod",
+      "severity": "critical",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "meta-inf/runtime/client.flag",
+        "meta-inf/runtime/functions.dat",
+        ".dvm",
+        ".dbd",
+        "assets/exelauncher/myapp.exe"
+      ],
+      "description": "Скрытые бинарные контейнеры и встроенные исполняемые файлы внутри JAR.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "dll-cheat-natives",
+      "name": "Подозрительные нативные библиотеки и ML-движки в модах",
+      "category": "dll",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "dll",
+        "file"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "J2cMedia.dll",
+        "MediaController.dll",
+        "MediaPlayerInfo.dll",
+        "aethereal_native.dll",
+        "catboost4j-prediction.dll",
+        "e.bin",
+        "floats.bin",
+        "ftst_lstm.bin",
+        "integers.bin",
+        "key.bin",
+        "kitagawa.dll",
+        "libcatboost4j-prediction.dylib",
+        "libcatboost4j-prediction.so",
+        "macan.dll",
+        "onnxruntime.dll",
+        "onnxruntime4j_jni.dll",
+        "pUiZYTKtADAjB.bin",
+        "protection.dll",
+        "recovered-shader-registry.bin",
+        "registry.bin",
+        "runtime.bin",
+        "wide.bin",
+        "x32.dll",
+        "onnxruntime",
+        "catboost4j-prediction"
+      ],
+      "description": "Нативные библиотеки, нейросетевые модели и бинарники из образцов читов.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "bypass-usboblivion",
+      "name": "USBOblivion (Удаление следов USB)",
+      "category": "tamper",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "prefetch",
+        "registry",
+        "usn",
+        "process"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "usboblivion",
+        "usboblivion.exe"
+      ],
+      "description": "Утилита удаления истории подключений внешних накопителей перед проверкой.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "bypass-fsutil-usn",
+      "name": "Удаление USN Journal / Prefetch (fsutil)",
+      "category": "tamper",
+      "severity": "critical",
+      "targetType": "process",
+      "targetTypes": [
+        "process",
+        "prefetch",
+        "registry",
+        "usn"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "deletejournal",
+        "fsutil.exe usn deletejournal",
+        "clearprefetch"
+      ],
+      "description": "Признак намеренного удаления журнала файловой системы USN или Prefetch.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "injector-tools",
+      "name": "Инжекторы DLL и обходы защиты",
+      "category": "injector",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "dll",
+        "process",
+        "prefetch",
+        "registry",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "sk3dguardnew",
+        "antileak",
+        "dll-inject",
+        "dllinjector",
+        "processhacker",
+        "extreme injector",
+        "xenos64",
+        "gh injector"
+      ],
+      "description": "Инструменты инъекции DLL в процесс javaw.exe и обхода проверок.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "suspicious-cheat-dlls",
+      "name": "Подозрительные чит-DLL и лоадеры (vec.dll, client.dll, loader.exe, app.exe)",
+      "category": "dll",
+      "severity": "high",
+      "targetType": "dll",
+      "targetTypes": [
+        "dll",
+        "file",
+        "prefetch",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "vec.dll",
+        "client.dll",
+        "loader.exe",
+        "cheat.dll",
+        "inject.dll",
+        "app.exe"
+      ],
+      "description": "Характерные имена загружаемых DLL и лоадеров при инъекции в Minecraft.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "jvm-agent-flag",
+      "name": "Сторонний JVM-агент (-javaagent)",
+      "category": "jvm_agent",
+      "severity": "critical",
+      "targetType": "process",
+      "targetTypes": [
+        "process",
+        "memory"
+      ],
+      "matchMode": "contains",
+      "patterns": [
+        "-javaagent:",
+        "-xbootclasspath/a:"
+      ],
+      "description": "Загрузка стороннего агента/библиотеки в процесс Minecraft при старте JVM.",
+      "source": "builtin",
+      "enabled": true
+    }
+  ]
+}
