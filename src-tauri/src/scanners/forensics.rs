@@ -145,12 +145,11 @@ mod win {
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;
     use windows::core::{s, w, PCWSTR};
-    use windows::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, GetLastError, HANDLE};
+    use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HANDLE};
     use windows::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_READ, FILE_SHARE_DELETE,
-        FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_READ, FILE_SHARE_DELETE, FILE_SHARE_READ,
+        FILE_SHARE_WRITE, OPEN_EXISTING,
     };
-    use windows::Win32::System::IO::DeviceIoControl;
     use windows::Win32::System::Ioctl::{
         FSCTL_QUERY_USN_JOURNAL, FSCTL_READ_USN_JOURNAL, READ_USN_JOURNAL_DATA_V0,
         USN_JOURNAL_DATA_V0,
@@ -164,6 +163,7 @@ mod win {
     use windows::Win32::System::SystemInformation::{
         GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
     };
+    use windows::Win32::System::IO::DeviceIoControl;
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
     use winreg::RegKey;
 
@@ -207,11 +207,7 @@ mod win {
         };
         let status = unsafe { rtl_ver(&mut info) };
         if status == 0 {
-            Some((
-                info.dwMajorVersion,
-                info.dwMinorVersion,
-                info.dwBuildNumber,
-            ))
+            Some((info.dwMajorVersion, info.dwMinorVersion, info.dwBuildNumber))
         } else {
             None
         }
@@ -222,7 +218,8 @@ mod win {
         stats: &mut ScannerStats,
     ) -> Vec<ScannerServiceStatus> {
         let mut services = Vec::new();
-        let Ok(scm) = (unsafe { OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT) })
+        let Ok(scm) =
+            (unsafe { OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT) })
         else {
             return services;
         };
@@ -232,7 +229,11 @@ mod win {
             ("EventLog", "Журнал событий Windows (EventLog)", true),
             ("SysMain", "SysMain (Superfetch / Prefetch)", true),
             ("DPS", "Служба политики диагностики (DPS)", false),
-            ("PcaSvc", "Помощник по совместимости программ (PcaSvc)", false),
+            (
+                "PcaSvc",
+                "Помощник по совместимости программ (PcaSvc)",
+                false,
+            ),
         ] {
             let wide_name = to_wide_z(svc_name);
             let Ok(svc) =
@@ -391,7 +392,9 @@ mod win {
 
         let orig_path = if version == 2 {
             let char_len = u32::from_le_bytes(bytes[24..28].try_into().ok()?) as usize;
-            let byte_end = 28usize.saturating_add(char_len.saturating_mul(2)).min(bytes.len());
+            let byte_end = 28usize
+                .saturating_add(char_len.saturating_mul(2))
+                .min(bytes.len());
             let u16s: Vec<u16> = bytes[28..byte_end]
                 .chunks_exact(2)
                 .map(|c| u16::from_le_bytes([c[0], c[1]]))
@@ -418,111 +421,130 @@ mod win {
         outcome: &mut ForensicsOutcome,
         stats: &mut ScannerStats,
     ) -> Option<ScannerRecycleBinInfo> {
-        let rb_root = Path::new("C:\\$Recycle.Bin");
-        let entries = fs::read_dir(rb_root).ok()?;
-
+        let drives = crate::scanners::filesystem::fixed_drive_letters();
+        let mut any_opened = false;
         let mut info = ScannerRecycleBinInfo::default();
         let mut latest_mtime: Option<std::time::SystemTime> = None;
         let now = chrono::Utc::now();
 
-        for sid_entry in entries.filter_map(|e| e.ok()) {
-            let sid_path = sid_entry.path();
-            if !sid_path.is_dir() {
-                continue;
-            }
-            if let Ok(meta) = fs::metadata(&sid_path) {
-                if let Ok(mtime) = meta.modified() {
-                    if latest_mtime.map(|prev| mtime > prev).unwrap_or(true) {
-                        latest_mtime = Some(mtime);
-                    }
-                }
-            }
-            let Ok(files) = fs::read_dir(&sid_path) else {
+        for drive in drives {
+            let rb_root_str = format!("{drive}:\\$Recycle.Bin");
+            let rb_root = Path::new(&rb_root_str);
+            let Ok(entries) = fs::read_dir(rb_root) else {
                 continue;
             };
-            for file_entry in files.filter_map(|e| e.ok()) {
-                let name = file_entry.file_name().to_string_lossy().to_string();
-                let fpath = file_entry.path();
-                if let Ok(meta) = fs::metadata(&fpath) {
+            any_opened = true;
+
+            for sid_entry in entries.filter_map(|e| e.ok()) {
+                let sid_path = sid_entry.path();
+                if !sid_path.is_dir() {
+                    continue;
+                }
+                if let Ok(meta) = fs::metadata(&sid_path) {
                     if let Ok(mtime) = meta.modified() {
                         if latest_mtime.map(|prev| mtime > prev).unwrap_or(true) {
                             latest_mtime = Some(mtime);
                         }
                     }
                 }
-
-                if name.starts_with("$I") {
-                    if let Ok(bytes) = fs::read(&fpath) {
-                        if let Some((orig_size, deleted_at, orig_path)) =
-                            parse_recycle_bin_i_file(&bytes)
-                        {
-                            info.item_count += 1;
-                            info.total_size_bytes = info.total_size_bytes.saturating_add(orig_size);
-
-                            let is_recent = deleted_at
-                                .as_deref()
-                                .and_then(|ts| chrono::DateTime::parse_from_rfc3339(ts).ok())
-                                .map(|dt| (now - dt.with_timezone(&chrono::Utc)).num_hours() < 24)
-                                .unwrap_or(false);
-                            if is_recent {
-                                info.recent_deleted = true;
+                let Ok(files) = fs::read_dir(&sid_path) else {
+                    continue;
+                };
+                for file_entry in files.filter_map(|e| e.ok()) {
+                    let name = file_entry.file_name().to_string_lossy().to_string();
+                    let fpath = file_entry.path();
+                    if let Ok(meta) = fs::metadata(&fpath) {
+                        if let Ok(mtime) = meta.modified() {
+                            if latest_mtime.map(|prev| mtime > prev).unwrap_or(true) {
+                                latest_mtime = Some(mtime);
                             }
+                        }
+                    }
 
-                            let lower_orig = orig_path.to_ascii_lowercase();
-                            let file_base = Path::new(&orig_path)
-                                .file_name()
-                                .and_then(|n| n.to_str())
-                                .unwrap_or(&orig_path)
-                                .to_string();
-
-                            let hits = rules.matching_rules("file", &orig_path);
-                            if let Some((rule, pat)) = hits.first() {
-                                stats.triggers_found += 1;
-                                outcome.findings.push(ScannerFinding {
-                                    id: format!("rb-{}", outcome.findings.len() + 1),
-                                    category: "tamper".to_string(),
-                                    severity: rule.severity,
-                                    title: format!("В корзине найден удалённый файл: {file_base}"),
-                                    description: Some(rule.description.clone()),
-                                    rule_name: Some(rule.name.clone()),
-                                    rule_id: Some(rule.id.clone()),
-                                    matched_value: Some(pat.clone()),
-                                    file_path: Some(orig_path.clone()),
-                                    path: Some(orig_path.clone()),
-                                    timestamp: deleted_at.clone(),
-                                    source: Some("recycle_bin".to_string()),
-                                    ..Default::default()
-                                });
-                            } else if is_recent
-                                && (lower_orig.ends_with(".jar")
-                                    || lower_orig.ends_with(".exe")
-                                    || lower_orig.ends_with(".dll"))
+                    if name.starts_with("$I") {
+                        if let Ok(bytes) = fs::read(&fpath) {
+                            if let Some((orig_size, deleted_at, orig_path)) =
+                                parse_recycle_bin_i_file(&bytes)
                             {
-                                outcome.tamper.push(ScannerForensicEntry {
-                                    id: Some(format!("rb-recent-{}", outcome.tamper.len() + 1)),
-                                    category: Some("tamper".to_string()),
-                                    source: Some("Корзина Windows".to_string()),
-                                    severity: Some(Severity::Medium),
-                                    title: Some(format!("Недавно удалён файл в корзину: {file_base}")),
-                                    file_path: Some(orig_path.clone()),
-                                    path: Some(orig_path.clone()),
-                                    timestamp: deleted_at.clone(),
-                                    ..Default::default()
-                                });
-                            }
+                                info.item_count += 1;
+                                info.total_size_bytes =
+                                    info.total_size_bytes.saturating_add(orig_size);
 
-                            if info.items.len() < 40 {
-                                info.items.push(ScannerRecycleBinItem {
-                                    name: Some(file_base),
-                                    original_path: Some(orig_path),
-                                    deleted_at,
-                                    size_bytes: Some(orig_size),
-                                });
+                                let is_recent = deleted_at
+                                    .as_deref()
+                                    .and_then(|ts| chrono::DateTime::parse_from_rfc3339(ts).ok())
+                                    .map(|dt| {
+                                        (now - dt.with_timezone(&chrono::Utc)).num_hours() < 24
+                                    })
+                                    .unwrap_or(false);
+                                if is_recent {
+                                    info.recent_deleted = true;
+                                }
+
+                                let lower_orig = orig_path.to_ascii_lowercase();
+                                let file_base = Path::new(&orig_path)
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or(&orig_path)
+                                    .to_string();
+
+                                let hits = rules.matching_rules("file", &orig_path);
+                                if let Some((rule, pat)) = hits.first() {
+                                    stats.triggers_found += 1;
+                                    outcome.findings.push(ScannerFinding {
+                                        id: format!("rb-{}", outcome.findings.len() + 1),
+                                        category: "tamper".to_string(),
+                                        severity: rule.severity,
+                                        title: format!(
+                                            "В корзине найден удалённый файл: {file_base}"
+                                        ),
+                                        description: Some(rule.description.clone()),
+                                        rule_name: Some(rule.name.clone()),
+                                        rule_id: Some(rule.id.clone()),
+                                        matched_value: Some(pat.clone()),
+                                        file_path: Some(orig_path.clone()),
+                                        path: Some(orig_path.clone()),
+                                        timestamp: deleted_at.clone(),
+                                        source: Some("recycle_bin".to_string()),
+                                        ..Default::default()
+                                    });
+                                } else if is_recent
+                                    && (lower_orig.ends_with(".jar")
+                                        || lower_orig.ends_with(".exe")
+                                        || lower_orig.ends_with(".dll"))
+                                {
+                                    outcome.tamper.push(ScannerForensicEntry {
+                                        id: Some(format!("rb-recent-{}", outcome.tamper.len() + 1)),
+                                        category: Some("tamper".to_string()),
+                                        source: Some("Корзина Windows".to_string()),
+                                        severity: Some(Severity::Medium),
+                                        title: Some(format!(
+                                            "Недавно удалён файл в корзину: {file_base}"
+                                        )),
+                                        file_path: Some(orig_path.clone()),
+                                        path: Some(orig_path.clone()),
+                                        timestamp: deleted_at.clone(),
+                                        ..Default::default()
+                                    });
+                                }
+
+                                if info.items.len() < 40 {
+                                    info.items.push(ScannerRecycleBinItem {
+                                        name: Some(file_base),
+                                        original_path: Some(orig_path),
+                                        deleted_at,
+                                        size_bytes: Some(orig_size),
+                                    });
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        if !any_opened {
+            return None;
         }
 
         if let Some(lm) = latest_mtime {
@@ -562,10 +584,8 @@ mod win {
         let username = std::env::var("USERNAME").ok();
 
         let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-        let cv = hklm.open_subkey_with_flags(
-            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-            KEY_READ,
-        );
+        let cv =
+            hklm.open_subkey_with_flags(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", KEY_READ);
         let (reg_product, display_ver, reg_build) = if let Ok(ref key) = cv {
             let p: Option<String> = key.get_value("ProductName").ok();
             let d: Option<String> = key.get_value("DisplayVersion").ok();
@@ -591,10 +611,7 @@ mod win {
         let os_version = display_ver.or_else(|| rtl.map(|(maj, min, _)| format!("{maj}.{min}")));
 
         let cpu_model: Option<String> = hklm
-            .open_subkey_with_flags(
-                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
-                KEY_READ,
-            )
+            .open_subkey_with_flags(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", KEY_READ)
             .ok()
             .and_then(|k| k.get_value::<String, _>("ProcessorNameString").ok())
             .map(|s| s.trim().to_string());
@@ -646,7 +663,11 @@ mod win {
         if raw.len() <= 8 || &raw[0..3] != b"MAM" || (raw[3] & 0x0F) != 4 {
             return None;
         }
-        let hdr_len = if (raw[3] & 0x80) != 0 { 12usize } else { 8usize };
+        let hdr_len = if (raw[3] & 0x80) != 0 {
+            12usize
+        } else {
+            8usize
+        };
         if raw.len() <= hdr_len {
             return None;
         }
@@ -671,10 +692,8 @@ mod win {
         let ntdll = unsafe { GetModuleHandleW(w!("ntdll.dll")).ok()? };
         let ws_addr = unsafe { GetProcAddress(ntdll, s!("RtlGetCompressionWorkSpaceSize"))? };
         let decomp_addr = unsafe { GetProcAddress(ntdll, s!("RtlDecompressBufferEx"))? };
-        let rtl_get_ws: FnRtlGetCompressionWorkSpaceSize =
-            unsafe { std::mem::transmute(ws_addr) };
-        let rtl_decompress: FnRtlDecompressBufferEx =
-            unsafe { std::mem::transmute(decomp_addr) };
+        let rtl_get_ws: FnRtlGetCompressionWorkSpaceSize = unsafe { std::mem::transmute(ws_addr) };
+        let rtl_decompress: FnRtlDecompressBufferEx = unsafe { std::mem::transmute(decomp_addr) };
 
         let mut ws_compress = 0u32;
         let mut ws_frag = 0u32;
@@ -823,7 +842,9 @@ mod win {
                     });
                     outcome.timeline.push(ScannerTimelineEvent {
                         id: Some(format!("tl-pf-{}", outcome.timeline.len() + 1)),
-                        timestamp: ts.clone().unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
+                        timestamp: ts
+                            .clone()
+                            .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
                         source: "prefetch".to_string(),
                         severity: Some(rule.severity),
                         title: format!("Запуск в Prefetch: {exe_part}"),
@@ -841,7 +862,10 @@ mod win {
                     if is_ignored_prefetch_ref_path(&lower) {
                         continue;
                     }
-                    let base_name = ref_path.rsplit(['\\', '/']).next().unwrap_or(ref_path.as_str());
+                    let base_name = ref_path
+                        .rsplit(['\\', '/'])
+                        .next()
+                        .unwrap_or(ref_path.as_str());
                     let is_bin_or_mod = lower.ends_with(".dll")
                         || lower.ends_with(".exe")
                         || lower.ends_with(".jar")
@@ -1108,292 +1132,308 @@ mod win {
         outcome: &mut ForensicsOutcome,
         stats: &mut ScannerStats,
     ) {
-        let vol_wide = to_wide_z(r"\\.\C:");
-        let vol = match unsafe {
-            CreateFileW(
-                PCWSTR(vol_wide.as_ptr()),
-                FILE_GENERIC_READ.0,
-                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                None,
-                OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
-                None,
-            )
-        } {
-            Ok(h) => h,
-            Err(_) => {
-                let err = unsafe { GetLastError() };
-                outcome.skipped_modules.push(ScannerSkippedModule {
-                    id: Some("usn_journal".to_string()),
-                    module: Some("usn_journal".to_string()),
-                    name: Some("NTFS USN Journal".to_string()),
-                    label: Some("NTFS USN Journal".to_string()),
-                    reason: Some(if err == ERROR_ACCESS_DENIED {
-                        "Требуются права администратора (UAC) для чтения \\\\.\\C:".to_string()
-                    } else {
-                        format!("Не удалось открыть том \\\\.\\C: (код {})", err.0)
-                    }),
-                });
-                return;
-            }
-        };
-        let _vol_guard = HandleGuard(vol);
-
-        let mut journal_data = USN_JOURNAL_DATA_V0::default();
-        let mut bytes_ret = 0u32;
-        let query_res = unsafe {
-            DeviceIoControl(
-                vol,
-                FSCTL_QUERY_USN_JOURNAL,
-                None,
-                0,
-                Some(&mut journal_data as *mut _ as *mut c_void),
-                std::mem::size_of::<USN_JOURNAL_DATA_V0>() as u32,
-                Some(&mut bytes_ret),
-                None,
-            )
-        };
-        if query_res.is_err() {
-            let err = unsafe { GetLastError() };
-            if err.0 == 1179 {
-                // ERROR_JOURNAL_NOT_ACTIVE
-                let now = chrono::Utc::now().to_rfc3339();
-                stats.triggers_found += 1;
-                outcome.tamper.push(ScannerForensicEntry {
-                    id: Some("tamper-usn-disabled".to_string()),
-                    category: Some("tamper".to_string()),
-                    source: Some("USN Journal".to_string()),
-                    severity: Some(Severity::High),
-                    title: Some("NTFS USN Journal отключён или был удалён".to_string()),
-                    description: Some(
-                        "На системном диске C: журнал USN неактивен — возможен признак fsutil usn deletejournal."
-                            .to_string(),
-                    ),
-                    timestamp: Some(now.clone()),
-                    ..Default::default()
-                });
-                outcome.findings.push(ScannerFinding {
-                    id: "tamper-usn-disabled".to_string(),
-                    category: "tamper".to_string(),
-                    severity: Severity::High,
-                    title: "NTFS USN Journal отключён или удалён (диск C:)".to_string(),
-                    description: Some(
-                        "Журнал изменений NTFS отсутствует — возможна очистка перед проверкой."
-                            .to_string(),
-                    ),
-                    timestamp: Some(now),
-                    source: Some("usn".to_string()),
-                    ..Default::default()
-                });
-            } else {
-                outcome.skipped_modules.push(ScannerSkippedModule {
-                    id: Some("usn_journal".to_string()),
-                    module: Some("usn_journal".to_string()),
-                    name: Some("NTFS USN Journal".to_string()),
-                    label: Some("NTFS USN Journal".to_string()),
-                    reason: Some(format!("FSCTL_QUERY_USN_JOURNAL вернул код {}", err.0)),
-                });
-            }
-            return;
-        }
-
-        // Tail read up to last 16 MB of USN journal
-        let tail_window = 16 * 1024 * 1024i64;
-        let mut start_usn = (journal_data.NextUsn - tail_window).max(journal_data.FirstUsn);
-        let mut out_buf = vec![0u8; 64 * 1024];
-        let mut seen_usn_hits: HashSet<String> = HashSet::new();
-
         const USN_REASON_FILE_DELETE: u32 = 0x0000_0200;
         const USN_REASON_RENAME_OLD_NAME: u32 = 0x0000_1000;
         const USN_REASON_RENAME_NEW_NAME: u32 = 0x0000_2000;
         const USN_REASON_FILE_CREATE: u32 = 0x0000_0100;
+        const MAX_USN_RECORDS_PER_DRIVE: u64 = 50_000;
+        const MAX_USN_RECORDS_TOTAL: u64 = 200_000;
 
-        for _ in 0..256 {
-            if stats.usn_records >= 50_000 {
+        let drives = crate::scanners::filesystem::fixed_drive_letters();
+        let mut seen_usn_hits: HashSet<String> = HashSet::new();
+
+        for drive in drives {
+            if stats.usn_records >= MAX_USN_RECORDS_TOTAL {
                 break;
             }
-            let read_req = READ_USN_JOURNAL_DATA_V0 {
-                StartUsn: start_usn,
-                ReasonMask: 0xFFFF_FFFF,
-                ReturnOnlyOnClose: 0,
-                Timeout: 0,
-                BytesToWaitFor: 0,
-                UsnJournalID: journal_data.UsnJournalID,
+            let vol_path = format!(r"\\.\{drive}:");
+            let vol_wide = to_wide_z(&vol_path);
+            let vol = match unsafe {
+                CreateFileW(
+                    PCWSTR(vol_wide.as_ptr()),
+                    FILE_GENERIC_READ.0,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    None,
+                    OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL,
+                    None,
+                )
+            } {
+                Ok(h) => h,
+                Err(_) => {
+                    if drive == 'C' {
+                        let err = unsafe { GetLastError() };
+                        outcome.skipped_modules.push(ScannerSkippedModule {
+                            id: Some("usn_journal".to_string()),
+                            module: Some("usn_journal".to_string()),
+                            name: Some("NTFS USN Journal".to_string()),
+                            label: Some("NTFS USN Journal".to_string()),
+                            reason: Some(if err == ERROR_ACCESS_DENIED {
+                                "Требуются права администратора (UAC) для чтения \\\\.\\C:"
+                                    .to_string()
+                            } else {
+                                format!("Не удалось открыть том \\\\.\\C: (код {})", err.0)
+                            }),
+                        });
+                    }
+                    continue;
+                }
             };
+            let _vol_guard = HandleGuard(vol);
 
-            let mut ret_len = 0u32;
-            let ok = unsafe {
+            let mut journal_data = USN_JOURNAL_DATA_V0::default();
+            let mut bytes_ret = 0u32;
+            let query_res = unsafe {
                 DeviceIoControl(
                     vol,
-                    FSCTL_READ_USN_JOURNAL,
-                    Some(&read_req as *const _ as *const c_void),
-                    std::mem::size_of::<READ_USN_JOURNAL_DATA_V0>() as u32,
-                    Some(out_buf.as_mut_ptr() as *mut c_void),
-                    out_buf.len() as u32,
-                    Some(&mut ret_len),
+                    FSCTL_QUERY_USN_JOURNAL,
+                    None,
+                    0,
+                    Some(&mut journal_data as *mut _ as *mut c_void),
+                    std::mem::size_of::<USN_JOURNAL_DATA_V0>() as u32,
+                    Some(&mut bytes_ret),
                     None,
                 )
             };
-            if ok.is_err() || ret_len <= 8 {
-                break;
+            if query_res.is_err() {
+                if drive == 'C' {
+                    let err = unsafe { GetLastError() };
+                    if err.0 == 1179 {
+                        // ERROR_JOURNAL_NOT_ACTIVE
+                        let now = chrono::Utc::now().to_rfc3339();
+                        stats.triggers_found += 1;
+                        outcome.tamper.push(ScannerForensicEntry {
+                            id: Some("tamper-usn-disabled".to_string()),
+                            category: Some("tamper".to_string()),
+                            source: Some("USN Journal".to_string()),
+                            severity: Some(Severity::High),
+                            title: Some("NTFS USN Journal отключён или был удалён".to_string()),
+                            description: Some(
+                                "На системном диске C: журнал USN неактивен — возможен признак fsutil usn deletejournal."
+                                    .to_string(),
+                            ),
+                            timestamp: Some(now.clone()),
+                            ..Default::default()
+                        });
+                        outcome.findings.push(ScannerFinding {
+                            id: "tamper-usn-disabled".to_string(),
+                            category: "tamper".to_string(),
+                            severity: Severity::High,
+                            title: "NTFS USN Journal отключён или удалён (диск C:)".to_string(),
+                            description: Some(
+                                "Журнал изменений NTFS отсутствует — возможна очистка перед проверкой."
+                                    .to_string(),
+                            ),
+                            timestamp: Some(now),
+                            source: Some("usn".to_string()),
+                            ..Default::default()
+                        });
+                    } else {
+                        outcome.skipped_modules.push(ScannerSkippedModule {
+                            id: Some("usn_journal".to_string()),
+                            module: Some("usn_journal".to_string()),
+                            name: Some("NTFS USN Journal".to_string()),
+                            label: Some("NTFS USN Journal".to_string()),
+                            reason: Some(format!("FSCTL_QUERY_USN_JOURNAL вернул код {}", err.0)),
+                        });
+                    }
+                }
+                continue;
             }
 
-            let data = &out_buf[..ret_len as usize];
-            let next_usn = i64::from_le_bytes(data[0..8].try_into().unwrap_or([0; 8]));
+            // Tail read up to last 16 MB of USN journal
+            let tail_window = 16 * 1024 * 1024i64;
+            let mut start_usn = (journal_data.NextUsn - tail_window).max(journal_data.FirstUsn);
+            let mut out_buf = vec![0u8; 64 * 1024];
+            let mut drive_usn_records = 0u64;
 
-            let mut offset = 8usize;
-            while offset + 60 <= data.len() {
-                let rec_len =
-                    u32::from_le_bytes(data[offset..offset + 4].try_into().unwrap_or([0; 4]))
-                        as usize;
-                if rec_len < 60 || offset + rec_len > data.len() {
+            for _ in 0..256 {
+                if drive_usn_records >= MAX_USN_RECORDS_PER_DRIVE
+                    || stats.usn_records >= MAX_USN_RECORDS_TOTAL
+                {
                     break;
                 }
-                let major_ver =
-                    u16::from_le_bytes(data[offset + 4..offset + 6].try_into().unwrap_or([0; 2]));
-
-                let (ts_off, reason_off, name_len_off, name_off_off) = if major_ver == 3 {
-                    (24usize, 48usize, 72usize, 74usize)
-                } else {
-                    (16usize, 40usize, 56usize, 58usize)
+                let read_req = READ_USN_JOURNAL_DATA_V0 {
+                    StartUsn: start_usn,
+                    ReasonMask: 0xFFFF_FFFF,
+                    ReturnOnlyOnClose: 0,
+                    Timeout: 0,
+                    BytesToWaitFor: 0,
+                    UsnJournalID: journal_data.UsnJournalID,
                 };
 
-                if name_off_off + 2 <= rec_len {
-                    stats.usn_records += 1;
-                    let ts_raw = u64::from_le_bytes(
-                        data[offset + ts_off..offset + ts_off + 8]
-                            .try_into()
-                            .unwrap_or([0; 8]),
+                let mut ret_len = 0u32;
+                let ok = unsafe {
+                    DeviceIoControl(
+                        vol,
+                        FSCTL_READ_USN_JOURNAL,
+                        Some(&read_req as *const _ as *const c_void),
+                        std::mem::size_of::<READ_USN_JOURNAL_DATA_V0>() as u32,
+                        Some(out_buf.as_mut_ptr() as *mut c_void),
+                        out_buf.len() as u32,
+                        Some(&mut ret_len),
+                        None,
+                    )
+                };
+                if ok.is_err() || ret_len <= 8 {
+                    break;
+                }
+
+                let data = &out_buf[..ret_len as usize];
+                let next_usn = i64::from_le_bytes(data[0..8].try_into().unwrap_or([0; 8]));
+
+                let mut offset = 8usize;
+                while offset + 60 <= data.len() {
+                    let rec_len =
+                        u32::from_le_bytes(data[offset..offset + 4].try_into().unwrap_or([0; 4]))
+                            as usize;
+                    if rec_len < 60 || offset + rec_len > data.len() {
+                        break;
+                    }
+                    let major_ver = u16::from_le_bytes(
+                        data[offset + 4..offset + 6].try_into().unwrap_or([0; 2]),
                     );
-                    let reason = u32::from_le_bytes(
-                        data[offset + reason_off..offset + reason_off + 4]
-                            .try_into()
-                            .unwrap_or([0; 4]),
-                    );
-                    let fn_len = u16::from_le_bytes(
-                        data[offset + name_len_off..offset + name_len_off + 2]
-                            .try_into()
-                            .unwrap_or([0; 2]),
-                    ) as usize;
-                    let fn_off = u16::from_le_bytes(
-                        data[offset + name_off_off..offset + name_off_off + 2]
-                            .try_into()
-                            .unwrap_or([0; 2]),
-                    ) as usize;
 
-                    if fn_len > 0 && fn_off + fn_len <= rec_len {
-                        let name_bytes = &data[offset + fn_off..offset + fn_off + fn_len];
-                        let u16s: Vec<u16> = name_bytes
-                            .chunks_exact(2)
-                            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-                            .collect();
-                        let file_name = String::from_utf16_lossy(&u16s);
-                        let lower = file_name.to_ascii_lowercase();
+                    let (ts_off, reason_off, name_len_off, name_off_off) = if major_ver == 3 {
+                        (24usize, 48usize, 72usize, 74usize)
+                    } else {
+                        (16usize, 40usize, 56usize, 58usize)
+                    };
 
-                        let interesting_reason = (reason
-                            & (USN_REASON_FILE_DELETE
-                                | USN_REASON_RENAME_OLD_NAME
-                                | USN_REASON_RENAME_NEW_NAME
-                                | USN_REASON_FILE_CREATE))
-                            != 0;
-                        let interesting_ext = lower.ends_with(".jar")
-                            || lower.ends_with(".exe")
-                            || lower.ends_with(".dll")
-                            || lower.ends_with(".dvm")
-                            || lower.ends_with(".dbd")
-                            || lower.ends_with(".pf");
+                    if name_off_off + 2 <= rec_len {
+                        drive_usn_records += 1;
+                        stats.usn_records += 1;
+                        let ts_raw = u64::from_le_bytes(
+                            data[offset + ts_off..offset + ts_off + 8]
+                                .try_into()
+                                .unwrap_or([0; 8]),
+                        );
+                        let reason = u32::from_le_bytes(
+                            data[offset + reason_off..offset + reason_off + 4]
+                                .try_into()
+                                .unwrap_or([0; 4]),
+                        );
+                        let fn_len = u16::from_le_bytes(
+                            data[offset + name_len_off..offset + name_len_off + 2]
+                                .try_into()
+                                .unwrap_or([0; 2]),
+                        ) as usize;
+                        let fn_off = u16::from_le_bytes(
+                            data[offset + name_off_off..offset + name_off_off + 2]
+                                .try_into()
+                                .unwrap_or([0; 2]),
+                        ) as usize;
 
-                        if interesting_reason && interesting_ext {
-                            let hits = rules.matching_rules("usn", &file_name);
-                            if let Some((rule, pat)) = hits.first() {
-                                let is_del_or_ren = (reason
-                                    & (USN_REASON_FILE_DELETE
-                                        | USN_REASON_RENAME_OLD_NAME
-                                        | USN_REASON_RENAME_NEW_NAME))
-                                    != 0;
-                                let action = if (reason & USN_REASON_FILE_DELETE) != 0 {
-                                    "Удаление"
-                                } else if (reason
-                                    & (USN_REASON_RENAME_OLD_NAME | USN_REASON_RENAME_NEW_NAME))
-                                    != 0
-                                {
-                                    "Переименование"
-                                } else {
-                                    "Создание"
-                                };
-                                let dedup = format!("usn-{}-{}", rule.id, lower);
-                                if seen_usn_hits.insert(dedup) {
-                                    let ts_iso = filetime_u64_to_iso(ts_raw);
-                                    let sev = if is_del_or_ren {
-                                        Severity::Critical
+                        if fn_len > 0 && fn_off + fn_len <= rec_len {
+                            let name_bytes = &data[offset + fn_off..offset + fn_off + fn_len];
+                            let u16s: Vec<u16> = name_bytes
+                                .chunks_exact(2)
+                                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                                .collect();
+                            let file_name = String::from_utf16_lossy(&u16s);
+                            let lower = file_name.to_ascii_lowercase();
+
+                            let interesting_reason = (reason
+                                & (USN_REASON_FILE_DELETE
+                                    | USN_REASON_RENAME_OLD_NAME
+                                    | USN_REASON_RENAME_NEW_NAME
+                                    | USN_REASON_FILE_CREATE))
+                                != 0;
+                            let interesting_ext = lower.ends_with(".jar")
+                                || lower.ends_with(".exe")
+                                || lower.ends_with(".dll")
+                                || lower.ends_with(".dvm")
+                                || lower.ends_with(".dbd")
+                                || lower.ends_with(".pf");
+
+                            if interesting_reason && interesting_ext {
+                                let hits = rules.matching_rules("usn", &file_name);
+                                if let Some((rule, pat)) = hits.first() {
+                                    let is_del_or_ren = (reason
+                                        & (USN_REASON_FILE_DELETE
+                                            | USN_REASON_RENAME_OLD_NAME
+                                            | USN_REASON_RENAME_NEW_NAME))
+                                        != 0;
+                                    let action = if (reason & USN_REASON_FILE_DELETE) != 0 {
+                                        "Удаление"
+                                    } else if (reason
+                                        & (USN_REASON_RENAME_OLD_NAME | USN_REASON_RENAME_NEW_NAME))
+                                        != 0
+                                    {
+                                        "Переименование"
                                     } else {
-                                        rule.severity
+                                        "Создание"
                                     };
-                                    stats.triggers_found += 1;
-                                    outcome.usn_journal.push(ScannerForensicEntry {
-                                        id: Some(format!(
-                                            "usn-{}",
-                                            outcome.usn_journal.len() + 1
-                                        )),
-                                        category: Some("usn".to_string()),
-                                        source: Some("USN Journal".to_string()),
-                                        severity: Some(sev),
-                                        title: Some(format!(
-                                            "USN ({action}): {file_name}"
-                                        )),
-                                        name: Some(file_name.clone()),
-                                        description: Some(rule.description.clone()),
-                                        file_path: Some(file_name.clone()),
-                                        path: Some(file_name.clone()),
-                                        matched_value: Some(pat.clone()),
-                                        timestamp: ts_iso.clone(),
-                                        ..Default::default()
-                                    });
-                                    outcome.findings.push(ScannerFinding {
-                                        id: format!("usn-{}", outcome.findings.len() + 1),
-                                        category: "usn".to_string(),
-                                        severity: sev,
-                                        title: format!(
-                                            "USN Journal ({action}): {file_name}"
-                                        ),
-                                        description: Some(rule.description.clone()),
-                                        rule_name: Some(rule.name.clone()),
-                                        rule_id: Some(rule.id.clone()),
-                                        matched_value: Some(pat.clone()),
-                                        file_path: Some(file_name.clone()),
-                                        path: Some(file_name.clone()),
-                                        timestamp: ts_iso.clone(),
-                                        source: Some("usn".to_string()),
-                                        ..Default::default()
-                                    });
-                                    outcome.timeline.push(ScannerTimelineEvent {
-                                        id: Some(format!(
-                                            "tl-usn-{}",
-                                            outcome.timeline.len() + 1
-                                        )),
-                                        timestamp: ts_iso
-                                            .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
-                                        source: "usn".to_string(),
-                                        severity: Some(sev),
-                                        title: format!("USN ({action}): {file_name}"),
-                                        description: Some(rule.name.clone()),
-                                        file_path: Some(file_name),
-                                        action: Some(action.to_string()),
-                                        ..Default::default()
-                                    });
+                                    let dedup = format!("usn-{}-{}", rule.id, lower);
+                                    if seen_usn_hits.insert(dedup) {
+                                        let ts_iso = filetime_u64_to_iso(ts_raw);
+                                        let sev = if is_del_or_ren {
+                                            Severity::Critical
+                                        } else {
+                                            rule.severity
+                                        };
+                                        stats.triggers_found += 1;
+                                        outcome.usn_journal.push(ScannerForensicEntry {
+                                            id: Some(format!(
+                                                "usn-{}",
+                                                outcome.usn_journal.len() + 1
+                                            )),
+                                            category: Some("usn".to_string()),
+                                            source: Some("USN Journal".to_string()),
+                                            severity: Some(sev),
+                                            title: Some(format!("USN ({action}): {file_name}")),
+                                            name: Some(file_name.clone()),
+                                            description: Some(rule.description.clone()),
+                                            file_path: Some(file_name.clone()),
+                                            path: Some(file_name.clone()),
+                                            matched_value: Some(pat.clone()),
+                                            timestamp: ts_iso.clone(),
+                                            ..Default::default()
+                                        });
+                                        outcome.findings.push(ScannerFinding {
+                                            id: format!("usn-{}", outcome.findings.len() + 1),
+                                            category: "usn".to_string(),
+                                            severity: sev,
+                                            title: format!("USN Journal ({action}): {file_name}"),
+                                            description: Some(rule.description.clone()),
+                                            rule_name: Some(rule.name.clone()),
+                                            rule_id: Some(rule.id.clone()),
+                                            matched_value: Some(pat.clone()),
+                                            file_path: Some(file_name.clone()),
+                                            path: Some(file_name.clone()),
+                                            timestamp: ts_iso.clone(),
+                                            source: Some("usn".to_string()),
+                                            ..Default::default()
+                                        });
+                                        outcome.timeline.push(ScannerTimelineEvent {
+                                            id: Some(format!(
+                                                "tl-usn-{}",
+                                                outcome.timeline.len() + 1
+                                            )),
+                                            timestamp: ts_iso
+                                                .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
+                                            source: "usn".to_string(),
+                                            severity: Some(sev),
+                                            title: format!("USN ({action}): {file_name}"),
+                                            description: Some(rule.name.clone()),
+                                            file_path: Some(file_name),
+                                            action: Some(action.to_string()),
+                                            ..Default::default()
+                                        });
+                                    }
                                 }
                             }
                         }
                     }
+
+                    offset += rec_len;
                 }
 
-                offset += rec_len;
+                if next_usn <= start_usn {
+                    break;
+                }
+                start_usn = next_usn;
             }
-
-            if next_usn <= start_usn {
-                break;
-            }
-            start_usn = next_usn;
         }
     }
 }
@@ -1519,7 +1559,10 @@ mod tests {
             Some("2026-01-01T00:00:00+00:00")
         );
         assert_eq!(parsed_128.referenced_files.len(), 3);
-        assert_eq!(parsed_128.referenced_files[1], r"\DEVICE\HARDDISKVOLUME3\CHEAT\VEC.DLL");
+        assert_eq!(
+            parsed_128.referenced_files[1],
+            r"\DEVICE\HARDDISKVOLUME3\CHEAT\VEC.DLL"
+        );
 
         let scca_130 = build_synthetic_v30_scca(0x130, 19, ft_2026, &refs);
         let parsed_130 = parse_scca_prefetch(&scca_130).expect("v30 0x130 must parse");
@@ -1563,10 +1606,10 @@ mod tests {
         );
 
         let ntdll = unsafe { GetModuleHandleW(w!("ntdll.dll")).unwrap() };
-        let ws_addr = unsafe { GetProcAddress(ntdll, s!("RtlGetCompressionWorkSpaceSize")).unwrap() };
+        let ws_addr =
+            unsafe { GetProcAddress(ntdll, s!("RtlGetCompressionWorkSpaceSize")).unwrap() };
         let comp_addr = unsafe { GetProcAddress(ntdll, s!("RtlCompressBuffer")).unwrap() };
-        let rtl_get_ws: FnRtlGetCompressionWorkSpaceSize =
-            unsafe { std::mem::transmute(ws_addr) };
+        let rtl_get_ws: FnRtlGetCompressionWorkSpaceSize = unsafe { std::mem::transmute(ws_addr) };
         let rtl_compress: FnRtlCompressBuffer = unsafe { std::mem::transmute(comp_addr) };
 
         let mut ws_compress = 0u32;

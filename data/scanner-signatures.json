@@ -1,9 +1,9 @@
 {
   "version": "2026.12.05",
-  "generatedAt": "2026-12-05T22:07:59.895Z",
+  "generatedAt": "2026-12-07T09:05:10.143Z",
   "sourceSummary": {
-    "forumModsCount": 132,
-    "allowedModsCount": 61,
+    "forumModsCount": 133,
+    "allowedModsCount": 62,
     "funtestSamplesCount": 34
   },
   "rules": [
@@ -26,11 +26,16 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "nursultan",
-        "nurik.cc",
+        "nursultan.cc",
         "nursultanclient",
+        "nurik.cc",
         "nurik_dlc",
-        "c:\\nursultan"
+        "nursultan_dlc",
+        "ru/nursultan/",
+        "fun/nursultan/",
+        "c:\\nursultan",
+        "nursultan.jar",
+        "nursultan.exe"
       ],
       "description": "Известный платный СНГ чит-клиент Nursultan / Nurik.",
       "source": "builtin",
@@ -55,11 +60,20 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "celestial",
-        "celka",
         "celestial.pub",
+        "celestial.su",
         "celestialclient",
-        "c:\\celestial"
+        "celestial_dlc",
+        "celestial.dlc",
+        "celestialrecode",
+        "celestial.mixins",
+        "org/celestial/",
+        "ru/celestial/",
+        "fun/celestial/",
+        "c:\\celestial",
+        "celestial.dll",
+        "celestial.exe",
+        "celka.exe"
       ],
       "description": "Популярный чит-клиент Celestial / Celka.",
       "source": "builtin",
@@ -86,9 +100,12 @@
       "patterns": [
         "expensiveclient",
         "im.expensive",
+        "im/expensive/",
         "expensive.su",
         "expensive_dlc",
-        "c:\\expensive"
+        "expensive.dlc",
+        "c:\\expensive",
+        "expensive.exe"
       ],
       "description": "Чит-клиент Expensive и его форки/DLC.",
       "source": "builtin",
@@ -116,7 +133,10 @@
         "deltaclient",
         "delta.mixins.json",
         "delta_client",
-        "c:\\delta"
+        "delta_dlc",
+        "ru/delta/",
+        "c:\\deltaclient",
+        "c:\\delta\\"
       ],
       "description": "Чит-клиент Delta Client.",
       "source": "builtin",
@@ -141,10 +161,15 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "wexside",
-        "wexise",
+        "wexsideclient",
         "wexside.ru",
-        "c:\\wexside"
+        "wexside_dlc",
+        "wexside.dlc",
+        "wexise",
+        "ru/wexside/",
+        "c:\\wexside",
+        "wexside.jar",
+        "wexside.exe"
       ],
       "description": "Чит-клиент Wexside / Wexise.",
       "source": "builtin",
@@ -169,10 +194,15 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "akrien",
         "akrienclient",
         "akrien_anti",
-        "c:\\akrien"
+        "akrien.dlc",
+        "akrien.cc",
+        "ru/akrien/",
+        "org/akrien/",
+        "c:\\akrien",
+        "akrien.jar",
+        "akrien.exe"
       ],
       "description": "Чит-клиент Akrien.",
       "source": "builtin",
@@ -198,10 +228,14 @@
       "matchMode": "contains",
       "patterns": [
         "wildclient",
+        "ru/wild/",
+        "fun/wild/",
         "org/wild/mixin",
         "org/wild/accessor",
         "wild_mixins.json",
-        "wild-1.21"
+        "wild-1.21",
+        "c:\\wildclient",
+        "wildclient.exe"
       ],
       "description": "Чит-клиент Wild Client.",
       "source": "builtin",
@@ -366,9 +400,12 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "troxill",
         "troxillclient",
-        "troxill.cc"
+        "troxill.cc",
+        "troxill.dlc",
+        "troxill.jar",
+        "ru/troxill/",
+        "c:\\troxill"
       ],
       "description": "Чит-клиент Troxill.",
       "source": "builtin",
@@ -422,8 +459,10 @@
       "patterns": [
         "mincedclient",
         "ru.minced",
+        "ru/minced/",
         "minced.cc",
-        "c:\\minced"
+        "c:\\minced",
+        "minced.exe"
       ],
       "description": "Чит-клиент Minced.",
       "source": "builtin",
@@ -448,10 +487,14 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "liminar",
+        "liminarclient",
         "liminarghost",
         "liminarcrack",
-        "liminardlc"
+        "liminardlc",
+        "ru/liminar/",
+        "c:\\liminar",
+        "liminar.jar",
+        "liminar.exe"
       ],
       "description": "Чит-клиент Liminar, LiminarGhost и кряки.",
       "source": "builtin",
@@ -503,9 +546,13 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "deadcode",
         "deadcodeclient",
-        "deadcode.hack"
+        "deadcode.hack",
+        "deadcode.dlc",
+        "ru/deadcode/",
+        "org/deadcode/",
+        "c:\\deadcode",
+        "deadcode.jar"
       ],
       "description": "Чит-клиент Deadcode.",
       "source": "builtin",
@@ -530,8 +577,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "zamorozka",
-        "zamorozkaclient"
+        "zamorozkaclient",
+        "zamorozka.dlc",
+        "ru/zamorozka/",
+        "zamorozka.jar"
       ],
       "description": "Чит-клиент Zamorozka.",
       "source": "builtin",
@@ -556,9 +605,12 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "thunderhack",
+        "thunderhack-recode",
         "thunder.hack",
-        "thunderhack-recode"
+        "thunderhack.mixins.json",
+        "thunder/hack/",
+        "thunderhack.jar",
+        "c:\\thunderhack"
       ],
       "description": "Чит-клиент ThunderHack.",
       "source": "builtin",
@@ -583,9 +635,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "catlean",
         "catleanclient",
-        "catlean.cc"
+        "catlean.cc",
+        "catlean.dlc",
+        "ru/catlean/",
+        "catlean.jar"
       ],
       "description": "Чит-клиент CatLean.",
       "source": "builtin",
@@ -610,9 +664,12 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "catlavan",
         "catlavanclient",
-        "c:\\catlavan"
+        "catlavan.dlc",
+        "ru/catlavan/",
+        "c:\\catlavan",
+        "catlavan.jar",
+        "catlavan.exe"
       ],
       "description": "Чит-клиент Catlavan.",
       "source": "builtin",
@@ -829,9 +886,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "nightix",
         "nightix_2.json",
         "nightix.mixins.json",
+        "nightixclient",
+        "nightix.dlc",
         "nightdlc",
         "nightshift_client"
       ],
@@ -1096,9 +1154,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "takker",
         "takkerclient",
-        "takkerdlc"
+        "takkerdlc",
+        "takker.dlc",
+        "ru/takker/",
+        "c:\\takker"
       ],
       "description": "Чит-клиент Takker.",
       "source": "builtin",
@@ -1150,9 +1210,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "xameleon",
         "xameleonclient",
-        "xameleondlc"
+        "xameleondlc",
+        "xameleon.dlc",
+        "ru/xameleon/"
       ],
       "description": "Чит-клиент Xameleon.",
       "source": "builtin",
@@ -1394,7 +1455,8 @@
       "matchMode": "contains",
       "patterns": [
         "mercuryclient",
-        "mercurydlc"
+        "mercurydlc",
+        "mercury.dlc"
       ],
       "description": "Чит-клиент Mercury.",
       "source": "builtin",
@@ -1420,7 +1482,8 @@
       "matchMode": "contains",
       "patterns": [
         "neverixclient",
-        "neverix"
+        "neverix.dlc",
+        "ru/neverix/"
       ],
       "description": "Чит-клиент NeverixClient.",
       "source": "builtin",
@@ -1471,8 +1534,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "neverbuy",
-        "neverbuy.jar"
+        "neverbuy.jar",
+        "neverbuyclient",
+        "neverbuy.mixins.json",
+        "ru/neverbuy/",
+        "assets/neverbuy/"
       ],
       "description": "Запрещённый мод/клиент Neverbuy (автопокупка).",
       "source": "builtin",
@@ -1524,7 +1590,8 @@
       "matchMode": "contains",
       "patterns": [
         "venusclient",
-        "venusdlc"
+        "venusdlc",
+        "venus.dlc"
       ],
       "description": "Чит-клиент Venus.",
       "source": "builtin",
@@ -1655,7 +1722,8 @@
       "matchMode": "contains",
       "patterns": [
         "essenceclient",
-        "essencedlc"
+        "essencedlc",
+        "essence.dlc"
       ],
       "description": "Чит-клиент Essence.",
       "source": "builtin",
@@ -1680,8 +1748,9 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "wissend",
-        "wissendclient"
+        "wissendclient",
+        "wissenddlc",
+        "ru/wissend/"
       ],
       "description": "Чит-клиент Wissend.",
       "source": "builtin",
@@ -1836,9 +1905,9 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "nemezida",
         "nemezidaclient",
-        "nemezidadlc"
+        "nemezidadlc",
+        "ru/nemezida/"
       ],
       "description": "Чит-клиент Nemezida.",
       "source": "builtin",
@@ -1915,8 +1984,9 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "darkproject",
-        "darkprojectclient"
+        "darkprojectclient",
+        "darkproject.dlc",
+        "darkproject.jar"
       ],
       "description": "Чит-клиент DarkProject.",
       "source": "builtin",
@@ -1967,9 +2037,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "verist",
         "veristclient",
-        "veristdlc"
+        "veristdlc",
+        "verist.dlc",
+        "ru/verist/"
       ],
       "description": "Чит-клиент Verist.",
       "source": "builtin",
@@ -1994,9 +2065,12 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "centric",
         "centricclient",
-        "centricdlc"
+        "centricdlc",
+        "centric.cc",
+        "centric.dlc",
+        "ru/centric/",
+        "c:\\centric"
       ],
       "description": "Чит-клиент Centric.",
       "source": "builtin",
@@ -2073,8 +2147,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "niobium",
-        "niobiumclient"
+        "niobiumclient",
+        "niobium.dlc",
+        "niobium.jar",
+        "ru/niobium/"
       ],
       "description": "Чит-клиент Niobium.",
       "source": "builtin",
@@ -2099,8 +2175,9 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "dreampool",
-        "dreampoolclient"
+        "dreampoolclient",
+        "dreampool.dlc",
+        "dreampool.jar"
       ],
       "description": "Чит-клиент DreamPool.",
       "source": "builtin",
@@ -2255,8 +2332,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "rocksnow",
-        "rocksnowclient"
+        "rocksnowclient",
+        "rocksnow.dlc",
+        "rocksnow.jar",
+        "ru/rocksnow/"
       ],
       "description": "Чит-клиент RockSnow.",
       "source": "builtin",
@@ -2307,8 +2386,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "kwish",
-        "kwishclient"
+        "kwishclient",
+        "kwish.dlc",
+        "kwish.jar",
+        "ru/kwish/"
       ],
       "description": "Чит-клиент Kwish.",
       "source": "builtin",
@@ -2492,8 +2573,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "cheatutils",
-        "com.zergatul.cheatutils"
+        "com.zergatul.cheatutils",
+        "com/zergatul/cheatutils",
+        "cheatutils.mixins.json",
+        "cheatutils.jar",
+        "cheatutils-"
       ],
       "description": "Запрещённый мод/чит CheatUtils.",
       "source": "builtin",
@@ -2598,9 +2682,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "spookybuy",
         "ru/nedan/spookybuy",
-        "ru.nedan.spookybuy"
+        "ru.nedan.spookybuy",
+        "spookybuy.mixins.json",
+        "spookybuy.jar",
+        "spookybuy-"
       ],
       "description": "Запрещённый мод автопокупки SpookyBuy.",
       "source": "builtin",
@@ -2626,7 +2712,8 @@
       "matchMode": "contains",
       "patterns": [
         "ru/winlose/winloseclient",
-        "winlose-1.0"
+        "winlose-1.0",
+        "winloseclient"
       ],
       "description": "Чит-клиент WinLose.",
       "source": "builtin",
@@ -2651,9 +2738,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "exortware",
         "tech.exortware.mixins",
-        "exortware.mixins.json"
+        "tech/exortware/",
+        "exortware.mixins.json",
+        "exortware.jar",
+        "exortware-"
       ],
       "description": "Чит-клиент Exortware.",
       "source": "builtin",
@@ -2678,9 +2767,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "exosware",
         "ru/levin/exosware",
-        "exosware.mixins.json"
+        "ru.levin.exosware",
+        "exosware.mixins.json",
+        "exosware.jar",
+        "exosware-"
       ],
       "description": "Чит-клиент Exosware.",
       "source": "builtin",
@@ -2844,8 +2935,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "liquidbounce",
-        "net.ccbluex.liquidbounce"
+        "net.ccbluex.liquidbounce",
+        "net/ccbluex/liquidbounce",
+        "liquidbounce.mixins.json",
+        "liquidbounce.jar",
+        "liquidbounce-"
       ],
       "description": "Чит-клиент LiquidBounce.",
       "source": "builtin",
@@ -2897,7 +2991,8 @@
       "matchMode": "contains",
       "patterns": [
         "wurstclient",
-        "net.wurstclient"
+        "net.wurstclient",
+        "net/wurstclient/"
       ],
       "description": "Чит-клиент Wurst Client.",
       "source": "builtin",
@@ -2948,8 +3043,11 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "aristois",
-        "me.deftware"
+        "me.deftware",
+        "me/deftware/",
+        "aristoisclient",
+        "aristois.jar",
+        "aristois-"
       ],
       "description": "Чит-клиент Aristois.",
       "source": "builtin",
@@ -3028,8 +3126,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "huzuni",
-        "net.halalaboos.huzuni"
+        "net.halalaboos.huzuni",
+        "net/halalaboos/huzuni",
+        "huzuni.jar",
+        "huzuni-"
       ],
       "description": "Чит-клиент Huzuni.",
       "source": "builtin",
@@ -3054,8 +3154,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "rusherhack",
-        "org.rusherhack"
+        "org.rusherhack",
+        "org/rusherhack/",
+        "rusherhack.jar",
+        "rusherhack-"
       ],
       "description": "Чит-клиент RusherHack.",
       "source": "builtin",
@@ -3083,7 +3185,8 @@
         "vape.gg",
         "vape_v4",
         "vapelite",
-        "manthe.vape"
+        "manthe.vape",
+        "vape.exe"
       ],
       "description": "Ghost-чит Vape V4 / Vape Lite.",
       "source": "builtin",
@@ -3134,8 +3237,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "bleachhack",
-        "org.bleachhack"
+        "org.bleachhack",
+        "org/bleachhack/",
+        "bleachhack.jar",
+        "bleachhack-"
       ],
       "description": "Чит-клиент BleachHack.",
       "source": "builtin",
@@ -3160,8 +3265,10 @@
       ],
       "matchMode": "contains",
       "patterns": [
-        "mathax",
-        "mathaxclient"
+        "mathaxclient",
+        "xyz/mathax/",
+        "mathax.jar",
+        "mathax-"
       ],
       "description": "Чит-клиент MatHax.",
       "source": "builtin",
@@ -3196,6 +3303,73 @@
       "enabled": true
     },
     {
+      "id": "cheat-standalone-executables",
+      "name": "Исполняемые файлы и Prefetch чит-клиентов (.exe / .pf)",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "file",
+      "targetTypes": [
+        "file",
+        "process",
+        "prefetch",
+        "usn",
+        "registry"
+      ],
+      "matchMode": "regex",
+      "patterns": [
+        "^(?:.*[\\\\/\"'])?(?:delta|wildclient|wild|celestial|nursultan|expensive|wexside|akrien|liminar|arbuz)\\.exe$",
+        "^(?:.*[\\\\/\"'])?(?:excellent|rockstar|minced|catlavan|thunderhack|britva|doomsday|vape|exloader)\\.exe$",
+        "^(?:.*[\\\\/\"'])?(?:wildclient|nursultan|wexside|akrien|liminar|catlavan|thunderhack|exloader)[-_ .][^\\\\/]*\\.exe$",
+        "^(?:.*[\\\\/\"'])?(?:delta|wildclient|wild|celestial|nursultan|expensive|wexside|akrien|liminar|arbuz)\\.exe-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\\.pf$",
+        "^(?:.*[\\\\/\"'])?(?:excellent|rockstar|minced|catlavan|thunderhack|britva|doomsday|vape|exloader)\\.exe-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\\.pf$",
+        "^(?:.*[\\\\/\"'])?(?:delta|wildclient|wild|celestial|nursultan|expensive|wexside|akrien|liminar|arbuz)\\.exe[ \"'].*$",
+        "^(?:.*[\\\\/\"'])?(?:excellent|rockstar|minced|catlavan|thunderhack|britva|doomsday|vape|exloader)\\.exe[ \"'].*$"
+      ],
+      "description": "Точное обнаружение standalone .exe, Prefetch (.exe-<hash>.pf), процессов, USN-записей и следов в реестре известных чит-клиентов.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-recording-conditional",
+      "name": "ReplayMod / IsometricRender / CmdCam / WorldDownloader / Flashback (Условно)",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "config"
+      ],
+      "matchMode": "regex",
+      "patterns": [
+        "^(?:replaymod|replay[-_ ]?mod|isometric[-_ ]?renders?|cmdcam|worlddownloader|flashback)$",
+        "^(?:.*[\\\\/])?(?:replaymod|isometric[-_ ]?renders?|cmdcam|worlddownloader|flashback)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:com[./]replaymod[./]|team[./]creative[./]cmdcam[./]|com[./]glisco[./]isometricrenders[./]).*$",
+        "^(?:com[./]moulberry[./]flashback[./]|assets/(?:replaymod|cmdcam|flashback)/).*$"
+      ],
+      "description": "Моды для записи и камеры запрещены без специального разрешения администрации (медиа).",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-soupapi-outdated",
+      "name": "SoupApi (< 3.0.0)",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "regex",
+      "patterns": [
+        "^(?:.*[\\\\/])?(?:soupapi|soupvisuals)[-_ +v]*(?:0\\.[0-9]+|1\\.[0-9](?:\\.[0-9]+)?|2\\.[0-9]+(?:\\.[0-9]+)?)(?:[^0-9.\\\\/][^\\\\/]*)?\\.jar$"
+      ],
+      "description": "Версии SoupApi / SoupVisuals ниже 3.0.0 запрещены на FunTime; разрешены только версии 3.0.0 и выше.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
       "id": "mod-freecam",
       "name": "FreeCam",
       "category": "mod",
@@ -3204,208 +3378,252 @@
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "freecam"
+        "^(?:freecam|free[-_ ]?cam)$",
+        "^(?:.*[\\\\/])?(?:freecam|free[-_ ]?cam)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:net[./]xolt[./]freecam[./]|com[./]mts[./]freecam[./]|assets/freecam/).*$"
       ],
       "description": "Свободная камера (FreeCam) — запрещена на FunTime.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-antiinvis",
-      "name": "AntiInvis / TrueSight",
+      "id": "mod-visibility-cheats",
+      "name": "AntiInvis / TrueSight / RemoveBlindness / NoDarkness / Re:Entity Outline",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "antiinvis",
-        "antiinvisible",
-        "truesight"
+        "^(?:anti[-_ ]?invis(?:ible)?|true[-_ ]?sight|remove[-_ ]?blindness|no[-_ ]?blindness)$",
+        "^(?:removewardeneffect|no[-_ ]?darkness(?:[-_ ]?effect)?|re:?[-_ ]?entity[-_ ]?outline)$",
+        "^(?:.*[\\\\/])?(?:anti[-_ ]?invis(?:ible)?|true[-_ ]?sight|remove[-_ ]?blindness|no[-_ ]?blindness)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:removewardeneffect|no[-_ ]?darkness|re[-_ ]?entity[-_ ]?outline)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:re:?[-_ ]?entity[-_ ]?outline|entity[-_ ]?outline)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|disabled)$",
+        "^(?:assets/(?:antiinvis|truesight|removewardeneffect|entityoutline)/).*$"
       ],
-      "description": "Обнаружение невидимых игроков — строго запрещено.",
+      "description": "Обнаружение невидимых игроков, снятие эффекта Blindness/Тьмы и подсветка сущностей — запрещены.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-autobuy",
-      "name": "AutoBuy / AutoSell / AucHelper",
+      "id": "mod-xray-finder",
+      "name": "XRay / BaseFinder / DiamondGen / Player Spotlight / Friend Highlighter",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "autobuy",
-        "autosell",
-        "automyst",
-        "auchelper",
-        "funtime-ah-helper",
-        "donutauctions"
+        "^(?:x[-_ ]?ray|advanced[-_ ]?xray|xray[-_ ]?ultimate|xraymod|base[-_ ]?finder|diamond[-_ ]?gen)$",
+        "^(?:player[-_ ]?spotlight|friend[-_ ]?highlighter)$",
+        "^(?:.*[\\\\/])?(?:x[-_ ]?ray|advanced[-_ ]?xray|xray[-_ ]?ultimate|xraymod|base[-_ ]?finder)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:diamond[-_ ]?gen|player[-_ ]?spotlight|friend[-_ ]?highlighter)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:assets/(?:xray|advancedxray|basefinder|diamondgen|playerspotlight)/).*$"
       ],
-      "description": "Автоматизация аукциона и покупки — строго запрещена.",
+      "description": "X-Ray, поиск баз, генерация координат руд и подсветка игроков — запрещены на FunTime.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-autoattack",
-      "name": "AutoAttack / TriggerBot / KillAura",
+      "id": "mod-auction-economy",
+      "name": "AutoBuy / SpookyBuy / AutoSell / AucHelper / Donut Auctions / AutoCasino",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "autoattack",
-        "triggerbot",
-        "killaura",
-        "aimassist",
-        "aimbot"
+        "^(?:auto[-_ ]?buy|spooky[-_ ]?buy|neverbuy|funtime[-_ ]?ah[-_ ]?helper|auto[-_ ]?sell)$",
+        "^(?:auto[-_ ]?myst|auc[-_ ]?helper|donut[-_ ]?auctions?|auto[-_ ]?casino|topka[-_ ]?casino)$",
+        "^(?:.*[\\\\/])?(?:auto[-_ ]?buy|spooky[-_ ]?buy|neverbuy|funtime[-_ ]?ah[-_ ]?helper|auto[-_ ]?sell)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:auto[-_ ]?myst|auc[-_ ]?helper|donut[-_ ]?auctions?|auto[-_ ]?casino|topka[-_ ]?casino)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:ru[./]nedan[./]spookybuy[./]|assets/(?:autobuy|spookybuy|auchelper|autocasino)/).*$"
       ],
-      "description": "Автоматизация PvP и наведения — строго запрещено.",
+      "description": "Автоматизация аукциона, автопокупки, автопродажи и казино — строго запрещена.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-autofish",
-      "name": "AutoFish",
+      "id": "mod-pvp-combat",
+      "name": "AutoAttack / AutoAim / TriggerBot / KillAura / DontHitTeammates / CleanCut",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "autofish"
+        "^(?:auto[-_ ]?attack|auto[-_ ]?aim|aim[-_ ]?assist|aimbot|trigger[-_ ]?bot|killaura)$",
+        "^(?:don'?t[-_ ]?h(?:ea|i)t[-_ ]?teammates|no[-_ ]?friend[-_ ]?hit|clean[-_ ]?cut)$",
+        "^(?:.*[\\\\/])?(?:auto[-_ ]?attack|auto[-_ ]?aim|aim[-_ ]?assist|aimbot|trigger[-_ ]?bot|killaura)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:dont[-_ ]?h(?:ea|i)t[-_ ]?teammates|no[-_ ]?friend[-_ ]?hit|clean[-_ ]?cut)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:assets/(?:autoattack|autoaim|cleancut|dontheatteammates|donthitteammates)/).*$"
       ],
-      "description": "Автоматическая рыбалка (AutoFish) — запрещена.",
+      "description": "Автоматизация PvP, наведения, CleanCut и блокировка ударов по тиммейтам — запрещены.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-cheststealer",
-      "name": "ChestStealer",
+      "id": "mod-gameplay-bots",
+      "name": "AutoMining / ReplantingCrops / AutoHarvest / Reap / AutoFish / AutoPilot / AutoLeave",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "cheststealer"
+        "^(?:auto[-_ ]?min(?:e|ing)|replanting[-_ ]?crops|auto[-_ ]?replant|auto[-_ ]?harvest)$",
+        "^(?:reap|reapmod|auto[-_ ]?fish|auto[-_ ]?pilot|auto[-_ ]?leave)$",
+        "^(?:.*[\\\\/])?(?:auto[-_ ]?min(?:e|ing)|replanting[-_ ]?crops|auto[-_ ]?replant|auto[-_ ]?harvest)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:reap|reapmod|auto[-_ ]?fish|auto[-_ ]?pilot|auto[-_ ]?leave)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:de[./]maxhenkel[./]reap[./]|assets/(?:automining|autoharvest|reap|autofish|autopilot)/).*$"
       ],
-      "description": "Автоматический сбор лута из сундуков — запрещён.",
+      "description": "Боты добычи, автофермы, авторыбалка, автопилот и автолив — запрещены на FunTime.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-autototem",
-      "name": "AutoTotem / InventoryTotem / ItemSwap / ItemSave",
+      "id": "mod-baritone",
+      "name": "Baritone",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "autototem",
-        "inventorytotem",
-        "hovertotem",
-        "legittotem",
-        "itemswap",
-        "itemsave",
-        "toolsave",
-        "savetool"
+        "^(?:baritone|baritone[-_ ]?api)$",
+        "^(?:.*[\\\\/])?(?:baritone|baritone[-_ ]?api)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:cabaletta[./]baritone[./]|baritone/(?:api|command|behavior)/).*$"
       ],
-      "description": "Автототем, ItemSwap или ItemSave/ToolSave — строго запрещены на FunTime.",
+      "description": "Автоматизированный бот Baritone запрещён на FunTime.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-building-tweaks",
+      "name": "Litematica / Schematica / Tweakeroo / WorldEdit / AccurateBlockPlacement / EffortlessBuilding",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "config"
+      ],
+      "matchMode": "regex",
+      "patterns": [
+        "^(?:litematica|schematica|tweakeroo|worldedit|effortless[-_ ]?building)$",
+        "^(?:accurate[-_ ]?block[-_ ]?placement|faster[-_ ]?block[-_ ]?placement)$",
+        "^(?:.*[\\\\/])?(?:litematica|schematica|tweakeroo|worldedit|effortless[-_ ]?building)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:accurate[-_ ]?block[-_ ]?placement|faster[-_ ]?block[-_ ]?placement)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:fi[./]dy[./]masa[./](?:litematica|tweakeroo)[./]|com[./]sk89q[./]worldedit[./]).*$",
+        "^(?:com[./]github[./]lunatrius[./]schematica[./]|assets/litematica/).*$"
+      ],
+      "description": "Схематики, WorldEdit и запрещённые строительные твики (Litematica, Tweakeroo, Effortless Building) — запрещены.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "mod-inventory-pvp",
+      "name": "InventoryProfilesNext / InvMove / AutoTotem / ItemSwap / ItemSave / FireworkHelper / ClientCommands",
+      "category": "mod",
+      "severity": "high",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "config"
+      ],
+      "matchMode": "regex",
+      "patterns": [
+        "^(?:auto[-_ ]?totem|inventory[-_ ]?totem|hover[-_ ]?totem|legit[-_ ]?totem)$",
+        "^(?:chest[-_ ]?(?:stealer|tracker)|inventory[-_ ]?profiles[-_ ]?next|ipnext)$",
+        "^(?:inventory[-_ ]?control[-_ ]?tweaks|item[-_ ]?swap|item[-_ ]?save|tool[-_ ]?save|save[-_ ]?tool)$",
+        "^(?:quick[-_ ]?stack|food[-_ ]?slot|firework[-_ ]?(?:helper|swap)|inv[-_ ]?move|inventory[-_ ]?move)$",
+        "^(?:movement[-_ ]?in[-_ ]?gui|gui[-_ ]?move|better[-_ ]?pvp|use[-_ ]?tracker|cooldowns[-_ ]?hud)$",
+        "^(?:auto[-_ ]?jump[-_ ]?reset|block[-_ ]?entity[-_ ]?tooltip|hwyla|client[-_ ]?commands|cheat[-_ ]?utils)$",
+        "^(?:.*[\\\\/])?(?:auto[-_ ]?totem|inventory[-_ ]?totem|hover[-_ ]?totem|chest[-_ ]?(?:stealer|tracker))(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:inventory[-_ ]?profiles[-_ ]?next|ipnext|inventory[-_ ]?control[-_ ]?tweaks|item[-_ ]?swap)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:item[-_ ]?save|tool[-_ ]?save|save[-_ ]?tool|quick[-_ ]?stack|food[-_ ]?slot)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:firework[-_ ]?(?:helper|swap)|inv[-_ ]?move|inventory[-_ ]?move|movement[-_ ]?in[-_ ]?gui)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:better[-_ ]?pvp|use[-_ ]?tracker|cooldowns[-_ ]?hud|auto[-_ ]?jump[-_ ]?reset)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:block[-_ ]?entity[-_ ]?tooltip|hwyla|client[-_ ]?commands|cheat[-_ ]?utils)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:org[./]anti_ad[./]mc[./]ipnext[./]|net[./]earthcomputer[./]clientcommands[./]|com[./]zergatul[./]cheatutils[./]).*$",
+        "^(?:assets/(?:invmove|betterpvp|clientcommands|usetracker|quickstack|foodslot)/).*$"
+      ],
+      "description": "Запрещённые PvP- и инвентарные моды (InvMove, IPNext, ItemSwap/ItemSave, Quickstack, Foodslot, AutoTotem, Better PVP, UseTracker, ClientCommands).",
       "source": "builtin",
       "enabled": true
     },
     {
       "id": "mod-hitboxes-esp",
-      "name": "Hitboxes / ESP",
+      "name": "HitboxExpander / ESP Renderer",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "hitboxes",
-        "esprenderer",
-        "playeresp",
-        "blockesp",
-        "storageesp"
+        "^(?:hitbox[-_ ]?expander|hitbox[-_ ]?mod|esp[-_ ]?renderer|player[-_ ]?esp)$",
+        "^(?:block[-_ ]?esp|storage[-_ ]?esp|chest[-_ ]?esp|entity[-_ ]?esp)$",
+        "^(?:.*[\\\\/])?(?:hitbox[-_ ]?expander|hitbox[-_ ]?mod|esp[-_ ]?renderer|player[-_ ]?esp)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:block[-_ ]?esp|storage[-_ ]?esp|chest[-_ ]?esp|entity[-_ ]?esp)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$"
       ],
       "description": "Изменение хитбоксов или подсветка ESP — строго запрещены.",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-topkacasino",
-      "name": "TopkaCasino / AutoCasino / DiamondGen",
+      "id": "mod-minimaps",
+      "name": "MiniMaps (Xaero / VoxelMap / JourneyMap)",
       "category": "mod",
       "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
         "file",
-        "memory"
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "topkacasino",
-        "autocasino",
-        "diamondgen"
+        "^(?:mini[-_ ]?maps?|xaero'?s?[-_ ]?(?:mini|world)[-_ ]?map|voxel[-_ ]?map|journey[-_ ]?map|rei[-_ ]?minimap)$",
+        "^(?:.*[\\\\/])?(?:xaeros?[-_ ]?(?:mini|world)[-_ ]?map|voxel[-_ ]?map|journey[-_ ]?map|rei[-_ ]?minimap)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:mini[-_ ]?maps?)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|disabled)$",
+        "^(?:xaero/(?:map|common/minimap)/|com[./]mamiyaotaru[./]voxelmap[./]|journeymap/client/).*$"
       ],
-      "description": "Запрещённые моды автоматизации/генерации ресурсов.",
-      "source": "builtin",
-      "enabled": true
-    },
-    {
-      "id": "mod-visual-cheat-helpers",
-      "name": "NoRender / NoFog",
-      "category": "mod",
-      "severity": "medium",
-      "targetType": "jar",
-      "targetTypes": [
-        "jar",
-        "file"
-      ],
-      "matchMode": "contains",
-      "patterns": [
-        "norender",
-        "nofog"
-      ],
-      "description": "Удаление тумана/эффектов или скрытие рендера — проверьте соответствие правилам FunTime.",
+      "description": "Миникарты (Xaero, VoxelMap, JourneyMap и аналоги) запрещены; исключение — встроенная карта Lunar Client.",
       "source": "builtin",
       "enabled": true
     },
@@ -3413,105 +3631,66 @@
       "id": "mod-healthbars",
       "name": "MobHealthBar / HealthBarPlus / Neat",
       "category": "mod",
-      "severity": "medium",
+      "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
-        "file"
+        "file",
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "mobhealthbar",
-        "healthbarplus",
-        "neat-1.",
-        "vazkii/neat"
+        "^(?:mob[-_ ]?health[-_ ]?bar|health[-_ ]?bar[-_ ]?plus|neat)$",
+        "^(?:.*[\\\\/])?(?:mob[-_ ]?health[-_ ]?bar|health[-_ ]?bar[-_ ]?plus|neat)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:vazkii[./]neat[./]|assets/(?:neat|mobhealthbar|healthbarplus)/).*$"
       ],
-      "description": "Индикаторы здоровья над целями вне разрешённого списка запрещены.",
+      "description": "Запрещённые индикаторы здоровья над мобами/игроками (MobHealthBar, Neat).",
       "source": "builtin",
       "enabled": true
     },
     {
-      "id": "mod-building-tweaks",
-      "name": "Litematica / Schematica / Tweakeroo / WorldEdit",
+      "id": "mod-forbidden-clients-visuals",
+      "name": "FeverVisuals / LuminarVisuals / Ascart / SimpleVisuals / WaveVisuals / Badlion / Pojav / FCL",
       "category": "mod",
-      "severity": "medium",
+      "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
-        "file"
+        "file",
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "litematica",
-        "schematica",
-        "tweakeroo",
-        "worldedit",
-        "accurateblockplacement",
-        "accurate-block-placement"
+        "^(?:fever[-_ ]?visuals|luminar[-_ ]?visuals|ascart|ascart[-_ ]?(?:client|visuals)|simple[-_ ]?visuals)$",
+        "^(?:wave[-_ ]?visuals|badlion(?:[-_ ]?client)?|pojav(?:launcher)?|fcl|fold[-_ ]?craft[-_ ]?launcher)$",
+        "^(?:.*[\\\\/])?(?:fever[-_ ]?visuals|luminar[-_ ]?visuals|ascart|simple[-_ ]?visuals|wave[-_ ]?visuals)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?(?:badlion(?:[-_ ]?client)?|pojav(?:launcher)?|fold[-_ ]?craft[-_ ]?launcher)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:.*[\\\\/])?fcl(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|apk|exe|json)$",
+        "^(?:net[./]badlion[./]|net[./]kdt[./]pojavlaunch[./]|(?:ru|org|dev|com)[./]ascart[./]).*$",
+        "^(?:assets/(?:fevervisuals|luminarvisuals|simplevisuals|wavevisuals|ascart)/).*$"
       ],
-      "description": "Схематики и строительные твики (Litematica, Schematica, Tweakeroo, WorldEdit) запрещены на FunTime.",
-      "source": "builtin",
-      "enabled": true
-    },
-    {
-      "id": "mod-inventory-pvp",
-      "name": "InventoryProfilesNext / BetterPvP / UseTracker",
-      "category": "mod",
-      "severity": "medium",
-      "targetType": "jar",
-      "targetTypes": [
-        "jar",
-        "file"
-      ],
-      "matchMode": "contains",
-      "patterns": [
-        "inventoryprofilesnext",
-        "inventory-profiles-next",
-        "betterpvp",
-        "better-pvp",
-        "usetracker"
-      ],
-      "description": "Запрещённые утилиты инвентаря и PvP (InventoryProfilesNext, BetterPvP, UseTracker).",
+      "description": "Запрещённые визуальные паки и клиенты/эмуляторы (FeverVisuals, LuminarVisuals, Ascart, SimpleVisuals, WaveVisuals, Badlion, Pojav/FCL).",
       "source": "builtin",
       "enabled": true
     },
     {
       "id": "mod-misc-forbidden",
-      "name": "ChunkAnimator / CleanCut / Hwyla",
+      "name": "ChunkAnimator",
       "category": "mod",
-      "severity": "medium",
+      "severity": "high",
       "targetType": "jar",
       "targetTypes": [
         "jar",
-        "file"
+        "file",
+        "config"
       ],
-      "matchMode": "contains",
+      "matchMode": "regex",
       "patterns": [
-        "chunkanimator",
-        "chunk-animator",
-        "cleancut",
-        "hwyla"
+        "^(?:chunk[-_ ]?animator)$",
+        "^(?:.*[\\\\/])?(?:chunk[-_ ]?animator)(?:[-_.+ v0-9][^\\\\/]*)?\\.(?:jar|zip|json|toml|cfg)$",
+        "^(?:lumien[./]chunkanimator[./]|assets/chunkanimator/).*$"
       ],
-      "description": "Моды из запрещённого списка модификаций FunTime.",
-      "source": "builtin",
-      "enabled": true
-    },
-    {
-      "id": "mod-recording-conditional",
-      "name": "ReplayMod / FlashBack (Условно)",
-      "category": "mod",
-      "severity": "medium",
-      "targetType": "jar",
-      "targetTypes": [
-        "jar",
-        "file"
-      ],
-      "matchMode": "contains",
-      "patterns": [
-        "replaymod",
-        "flashback"
-      ],
-      "description": "Моды для записи экрана запрещены без специального разрешения администрации (медиа).",
+      "description": "Мод ChunkAnimator запрещён правилами FunTime.",
       "source": "builtin",
       "enabled": true
     },
@@ -3533,7 +3712,6 @@
         "antidaunleak/api",
         "com/adl/nativeprotect",
         "macan/nativeguard",
-        "moscow/mytheria/protection",
         "ru/dreamix/protection",
         "ru/kotopushka/compiler",
         "ru/dreamix/fabricloader",
@@ -3566,7 +3744,6 @@
         "client.recovered.fabric.mixin.profile",
         "dev.bustfps.mixin",
         "fun.rich.mixins",
-        "moscow.mytheria.mixin",
         "org.wild.mixin",
         "platform.inject",
         "prince.dev.mixin",
@@ -3582,7 +3759,7 @@
     },
     {
       "id": "prot-runtime-droppers",
-      "name": "Скрытые runtime-файлы и виртуальные контейнеры (.dvm / .dbd)",
+      "name": "Скрытые runtime-файлы и встроенные бинарники",
       "category": "mod",
       "severity": "critical",
       "targetType": "jar",
@@ -3594,11 +3771,35 @@
       "patterns": [
         "meta-inf/runtime/client.flag",
         "meta-inf/runtime/functions.dat",
-        ".dvm",
-        ".dbd",
-        "assets/exelauncher/myapp.exe"
+        "assets/exelauncher/myapp.exe",
+        "native/e.bin",
+        "recovery/floats.bin",
+        "recovery/integers.bin",
+        "recovery/registry.bin",
+        "recovery/wide.bin",
+        "assets/delora/runtime.bin",
+        "assets/delora/key.bin"
       ],
       "description": "Скрытые бинарные контейнеры и встроенные исполняемые файлы внутри JAR.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "prot-runtime-containers",
+      "name": "Виртуальные контейнеры защиты (.dvm / .dbd)",
+      "category": "mod",
+      "severity": "critical",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file"
+      ],
+      "matchMode": "suffix",
+      "patterns": [
+        ".dvm",
+        ".dbd"
+      ],
+      "description": "Файлы виртуальных контейнеров протекторов (.dvm, .dbd) внутри архивов или на диске.",
       "source": "builtin",
       "enabled": true
     },
@@ -3617,14 +3818,9 @@
       "patterns": [
         "J2cMedia.dll",
         "MediaController.dll",
-        "MediaPlayerInfo.dll",
         "aethereal_native.dll",
         "catboost4j-prediction.dll",
-        "e.bin",
-        "floats.bin",
         "ftst_lstm.bin",
-        "integers.bin",
-        "key.bin",
         "kitagawa.dll",
         "libcatboost4j-prediction.dylib",
         "libcatboost4j-prediction.so",
@@ -3634,14 +3830,45 @@
         "pUiZYTKtADAjB.bin",
         "protection.dll",
         "recovered-shader-registry.bin",
-        "registry.bin",
-        "runtime.bin",
-        "wide.bin",
         "x32.dll",
         "onnxruntime",
         "catboost4j-prediction"
       ],
       "description": "Нативные библиотеки, нейросетевые модели и бинарники из образцов читов.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "cheat-verified-sha256",
+      "name": "Подтверждённые SHA-256 хеши чит-модов и подменённых JAR",
+      "category": "cheat_client",
+      "severity": "critical",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "c5a0508e1bf32318e57431189a4054533d53002dc8cebeb801cbfdc8357a69f6",
+        "595ca0dd112dca1c6066932b73394ea7aaa8cd39649ea5c13fd60f93b7aaf061",
+        "ee2d7c02b67f7e53cbf5e552676df869d09b0c3ba5c8792453a00206cb2a7d7e",
+        "ee71c7c46823b60b1685fa639586686ada87cf574d64069e51fb83c33d1a9ae0",
+        "a6750be5f7a1579fc65fb5126e027bafbb262873e51058ce62ce6c4998277115",
+        "abcc112714e513edfc7c0bf1192beca7fb0e7d1ee7cbc53990b52b822c33809f",
+        "98adf7064f43cae30614fce529e71e8337bfce605c5ad2338f3ea97bf5d21c6f",
+        "6de91c818d724248b6784fdb34241910bb7d99340cc80bbcb8878a6334004b6b",
+        "b97418fd2ac4c59a0294c865ecbf927ba47300dfc76050c65a817ddd1d24d219",
+        "e1f291112751b5b1840629ebf2f6fd36280131ba0bec425acbe85e54c11bd3f6",
+        "977eee89df64c14fcdc163b4596059efae83bb4a0fad91e7879c44c2db35e41f",
+        "03d268f6a81406f7acae1ecb86c53e116e3243443a357a31b433c5a379ef4351",
+        "c2a4e7f09fcdb2204fea6de5dbf5b9cdeba51f604b113bd15683c2a44371964a",
+        "c640de5de9683aca829c23bf9a783bd92f20f29ad0b707e4d90a353b4545f6d6",
+        "27056bace7afd403e564260f5df657155d56769dba7cc109013df3a8a022554e",
+        "ba6200c75a4a8e6cc835a244dd28bf6b3d8c6c4b74e1f0d61502f299ee259c31",
+        "dc5e580b9b051cfd7e31e6411a0fbc259406fd1cd2767f8fa905537420f9e7d9",
+        "9cbc7253faff2f9d7621bdb71ae1086ebac17c526dde37ecc5cd4db8c650b759"
+      ],
+      "description": "SHA-256 эталонных чит-сборок и подменённых модов, подтверждённых проверкой байткода.",
       "source": "builtin",
       "enabled": true
     },

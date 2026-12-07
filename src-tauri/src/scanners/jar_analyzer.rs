@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::fs;
-use std::io::{Cursor, Read};
+use std::io::{BufReader, Cursor, Read};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use flate2::read::DeflateDecoder;
@@ -13,11 +14,17 @@ use crate::models::{
     ScannerFinding, ScannerModCapability, ScannerModEntry, ScannerStats, ScannerTimelineEvent,
     Severity,
 };
-use crate::rules::RuleEngine;
+use crate::rules::{RuleEngine, ScanRule};
 use crate::scanners::filesystem::DiscoveredJar;
 
-const MAX_JAR_BYTES: u64 = 120 * 1024 * 1024;
+const MAX_JAR_BYTES: u64 = 260 * 1024 * 1024;
 const MAX_ENTRY_READ_BYTES: usize = 8 * 1024 * 1024;
+const MAX_NESTED_JAR_BYTES: usize = 16 * 1024 * 1024;
+const MAX_TOTAL_NESTED_BYTES: usize = 64 * 1024 * 1024;
+const MAX_NESTED_JARS: usize = 64;
+const MAX_CLASSES_INSPECTED: usize = 6_000;
+const MAX_CLASS_POOL_BYTES: usize = 64 * 1024 * 1024;
+const MAX_UTF8_UNIQUE_SAMPLES: usize = 40_000;
 
 const COMBAT_CHEAT_TOKENS: &[&str] = &[
     "killaura",
@@ -25,7 +32,7 @@ const COMBAT_CHEAT_TOKENS: &[&str] = &[
     "aimbot",
     "aimassist",
     "autocrit",
-    "expandhitbox",
+    "hitboxexpander",
     "reachhack",
     "velocityhack",
     "antiknockback",
@@ -34,7 +41,6 @@ const COMBAT_CHEAT_TOKENS: &[&str] = &[
 
 const AUTOMATION_CHEAT_TOKENS: &[&str] = &[
     "autototem",
-    "elytraswap",
     "elytratarget",
     "cheststealer",
     "inventorywalk",
@@ -61,27 +67,119 @@ const FRAMEWORK_CHEAT_TOKENS: &[&str] = &[
     "clickgui",
     "hudeditor",
     "modulemanager",
-    "commandmanager",
     "altmanager",
     "friendmanager",
 ];
 
-const POPULAR_LEGIT_MOD_IDS: &[&str] = &[
+const ALLOWED_FUNTIME_MOD_IDS: &[&str] = &[
+    "viafabricplus",
+    "iris",
     "sodium",
     "lithium",
-    "iris",
+    "fabric-api",
     "modmenu",
+    "yet_another_config_lib_v3",
+    "cloth-config",
+    "pulsevisuals",
+    "flyvisuals",
+    "moonlightclient",
+    "phantomvisuals",
+    "kastrixvisuals",
+    "rivalvisuals",
+    "destravisuals",
+    "reallyvisuals",
+    "fillvisuals",
+    "rainvisuals",
+    "nextvisuals",
+    "soupbetter",
+    "tapemouse",
+    "autodrop",
+    "topkaautodrop",
+    "autoeat",
+    "autoclaninvest",
+    "autotrade",
+    "autotransfer",
+    "macrokeybinds",
+    "jjelytraswap",
+    "elytraswap",
+    "gammautils",
+    "nohurtcam",
+    "armorhud",
+    "minihud",
+    "jade",
+    "itemscroller",
+];
+
+const POPULAR_LEGIT_MOD_IDS: &[&str] = &[
+    "viafabricplus",
+    "iris",
+    "sodium",
+    "lithium",
+    "fabric-api",
+    "modmenu",
+    "yet_another_config_lib_v3",
+    "cloth-config",
     "ferritecore",
     "entityculling",
     "appleskin",
-    "cloth-config",
-    "fabric-api",
     "immediatelyfast",
     "lambdynamiclights",
     "visuality",
     "reeses-sodium-options",
     "sodium-extra",
     "starlight",
+    "armorhud",
+    "minihud",
+    "jade",
+    "itemscroller",
+    "gammautils",
+    "nohurtcam",
+    "jjelytraswap",
+    "elytraswap",
+    "architectury",
+    "customskinloader",
+    "mousetweaks",
+    "crash-assistant",
+    "crashassistant",
+    "mytheria",
+];
+
+const HARD_PROTECTOR_MARKERS: &[&str] = &[
+    "codexguard",
+    "ru/dreamix/protection",
+    "ru/dreamix/fabricloader",
+    "com/adl/nativeprotect",
+    "macan/nativeguard",
+    "aethereal/api/obfuscate",
+    "aethereal/api/virtualization",
+    "antidaunleak/api",
+    "ru/kotopushka/compiler",
+    "dvm/internal/misc/vm",
+];
+
+const HARD_CHEAT_PACKAGE_MARKERS: &[&str] = &[
+    "fun.rich.mixins",
+    "fun/rich/mixins",
+    "fun/rich/rich.class",
+    "platform.inject",
+    "platform/inject",
+    "org/werhovnyi",
+    "org.werhovnyi",
+    "recovered.fabric.mixin",
+    "recovered/fabric/mixin",
+    "celestial.mixins",
+    "celestial/mixins",
+    "ol/yv75",
+    "ol.yv75",
+    "ineedweed",
+    "ru/hogoshi",
+    "eom/delora",
+    "eom.delora.mixins",
+    "tech.exortware.mixins",
+    "ru/nedan/spookybuy",
+    "ru/white/mixin",
+    "org/wild/mixin",
+    "render/ddnt/",
 ];
 
 #[derive(Debug, Default)]
@@ -106,6 +204,11 @@ fn detect_bytecode_cheat_modules(
     let mut scan_text = |text: &str| {
         let lower = text.to_ascii_lowercase();
         for &tok in COMBAT_CHEAT_TOKENS {
+            if tok == "aimassist"
+                && (lower.contains("cameraaimassist") || lower.contains("viabedrock"))
+            {
+                continue;
+            }
             if lower.contains(tok) && seen_tokens.insert(tok) {
                 combat_hits.push(tok.to_string());
             }
@@ -156,7 +259,7 @@ fn detect_bytecode_cheat_modules(
     if !automation_hits.is_empty() {
         matched_tokens.extend(automation_hits.iter().cloned());
         detected_families.push((
-            "Чит-автоматизация (AutoTotem / AutoBuy / ElytraSwap / GuiMove / Baritone)",
+            "Чит-автоматизация (AutoTotem / AutoBuy / GuiMove / Baritone)",
             automation_hits,
         ));
     }
@@ -193,7 +296,9 @@ fn detect_bytecode_cheat_modules(
             .iter()
             .filter(|sample| {
                 let lower = sample.to_ascii_lowercase();
-                matched_tokens.iter().any(|tok| lower.contains(tok.as_str()))
+                matched_tokens
+                    .iter()
+                    .any(|tok| lower.contains(tok.as_str()))
             })
             .count()
     };
@@ -229,10 +334,294 @@ struct AnalyzedJarOutcome {
     timeline: Vec<ScannerTimelineEvent>,
 }
 
+#[cfg(test)]
 fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hex::encode(hasher.finalize())
+}
+
+fn stream_sha256_hex(path: &Path) -> std::io::Result<String> {
+    let mut file = fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 65_536];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex::encode(hasher.finalize()))
+}
+
+fn is_ignored_level2_path(lower_norm: &str) -> bool {
+    if lower_norm.ends_with('/') || lower_norm.starts_with("data/") {
+        return true;
+    }
+    if let Some(rest) = lower_norm.strip_prefix("assets/") {
+        if let Some((_, sub)) = rest.split_once('/') {
+            if sub.starts_with("lang/") {
+                return true;
+            }
+        }
+    }
+    lower_norm.split('/').any(|seg| {
+        matches!(
+            seg,
+            "compat"
+                | "compatibility"
+                | "integration"
+                | "integrations"
+                | "anticheat"
+                | "detection"
+                | "detector"
+                | "detectors"
+        )
+    })
+}
+
+fn is_ignored_class_for_utf8(lower_norm: &str) -> bool {
+    lower_norm.starts_with("meta-inf/")
+        || lower_norm.split('/').any(|seg| {
+            matches!(
+                seg,
+                "compat"
+                    | "compatibility"
+                    | "integration"
+                    | "integrations"
+                    | "anticheat"
+                    | "detection"
+                    | "detector"
+                    | "detectors"
+            )
+        })
+}
+
+fn is_noisy_utf8_constant(s: &str) -> bool {
+    const NOISY_PREFIXES: &[&str] = &[
+        "java/",
+        "javax/",
+        "kotlin/",
+        "net/minecraft/",
+        "com/mojang/",
+        "org/lwjgl/",
+        "org/joml/",
+        "it/unimi/dsi/",
+        "Ljava/",
+        "Ljavax/",
+        "Lkotlin/",
+        "Lnet/minecraft/",
+        "Lcom/mojang/",
+        "Lorg/lwjgl/",
+        "Lorg/joml/",
+        "Lit/unimi/dsi/",
+    ];
+    NOISY_PREFIXES.iter().any(|p| s.starts_with(p))
+}
+
+fn is_protector_or_cheat_rule(rule: &ScanRule) -> bool {
+    rule.category == "cheat_client" || rule.category == "injector" || rule.id.starts_with("prot-")
+}
+
+fn is_manifest_path(lower: &str) -> bool {
+    matches!(
+        lower,
+        "fabric.mod.json"
+            | "quilt.mod.json"
+            | "mcmod.info"
+            | "meta-inf/mods.toml"
+            | "meta-inf/neoforge.mods.toml"
+            | "meta-inf/manifest.mf"
+    )
+}
+
+fn parse_mixin_json_text(text: &str, out_packages: &mut Vec<String>) {
+    let Ok(v) = serde_json::from_str::<Value>(text) else {
+        return;
+    };
+    let pkg = v
+        .get("package")
+        .and_then(|p| p.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    if let Some(p) = pkg {
+        out_packages.push(p.to_string());
+    }
+    if let Some(plugin) = v
+        .get("plugin")
+        .and_then(|p| p.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        out_packages.push(plugin.to_string());
+    }
+    for key in ["mixins", "client", "server"] {
+        if let Some(arr) = v.get(key).and_then(|x| x.as_array()) {
+            for item in arr.iter().take(200) {
+                if let Some(entry) = item.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                    if let Some(p) = pkg {
+                        out_packages.push(format!("{p}.{entry}"));
+                    } else {
+                        out_packages.push(entry.to_string());
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn compact_mod_key(raw: &str) -> String {
+    raw.to_ascii_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect()
+}
+
+fn detect_claimed_legit_mod(filename: &str, manifest: &ParsedManifest) -> Option<String> {
+    if let Some(ref raw_id) = manifest.mod_id {
+        let lower_id = raw_id.trim().to_ascii_lowercase();
+        if POPULAR_LEGIT_MOD_IDS.iter().any(|&k| k == lower_id) {
+            return Some(raw_id.trim().to_string());
+        }
+    }
+
+    if let Some(ref raw_name) = manifest.name {
+        let compact_name = compact_mod_key(raw_name);
+        for &known in POPULAR_LEGIT_MOD_IDS {
+            let kc = compact_mod_key(known);
+            if !kc.is_empty() && compact_name == kc {
+                return Some(known.to_string());
+            }
+        }
+    }
+
+    let base = filename
+        .strip_suffix(".jar")
+        .or_else(|| filename.strip_suffix(".JAR"))
+        .unwrap_or(filename);
+    let base_lower = base.to_ascii_lowercase();
+    let first_seg = base_lower
+        .split(['-', '+', ' ', '('])
+        .next()
+        .unwrap_or(&base_lower);
+    for &known in POPULAR_LEGIT_MOD_IDS {
+        let k_lower = known.to_ascii_lowercase();
+        if first_seg == k_lower {
+            return Some(known.to_string());
+        }
+        let kc = compact_mod_key(known);
+        if kc.len() >= 6 {
+            let fc = compact_mod_key(first_seg);
+            if fc == kc
+                || (fc.starts_with(&kc)
+                    && fc
+                        .as_bytes()
+                        .get(kc.len())
+                        .map(|b| b.is_ascii_digit())
+                        .unwrap_or(false))
+            {
+                return Some(known.to_string());
+            }
+            if base_lower.starts_with(&format!("{k_lower}_"))
+                || base_lower.starts_with(&format!("{k_lower}-"))
+            {
+                return Some(known.to_string());
+            }
+        }
+    }
+
+    None
+}
+
+fn has_expected_package_mismatch(claimed_mod: &str, level2_paths: &[String]) -> bool {
+    let key = compact_mod_key(claimed_mod);
+    let expected: &[&str] = match key.as_str() {
+        "viafabricplus" => &["com/viaversion/viafabricplus"],
+        "iris" => &["net/irisshaders", "net/coderbot"],
+        "sodium" => &["net/caffeinemc/mods/sodium", "me/jellysquid/mods/sodium"],
+        "armorhud" => &["com/berdinskiybear/armorhud", "armorhud"],
+        "yetanotherconfiglibv3" => &["dev/isxander/yacl3"],
+        "customskinloader" => &["customskinloader/"],
+        "architectury" => &["dev/architectury/"],
+        "mousetweaks" => &["yalter/mousetweaks/"],
+        _ => return false,
+    };
+
+    let class_paths: Vec<String> = level2_paths
+        .iter()
+        .filter(|p| p.to_ascii_lowercase().ends_with(".class"))
+        .map(|p| p.to_ascii_lowercase())
+        .collect();
+    if class_paths.len() < 3 {
+        return false;
+    }
+
+    !class_paths
+        .iter()
+        .any(|p| expected.iter().any(|prefix| p.starts_with(prefix)))
+}
+
+fn is_sha256_hash_rule(rule: &ScanRule) -> bool {
+    if rule.match_mode == "sha256" || rule.id == "admin-catalog-forbidden-sha256" {
+        return true;
+    }
+    rule.match_mode == "exact"
+        && !rule.patterns.is_empty()
+        && rule
+            .patterns
+            .iter()
+            .all(|p| p.len() == 64 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+fn match_rule_on_slice(rule: &ScanRule, slice: &[String]) -> Option<String> {
+    if slice.is_empty() {
+        return None;
+    }
+    if rule.match_mode == "regex" {
+        for raw_pat in &rule.patterns {
+            let pat = raw_pat.trim();
+            if pat.is_empty() {
+                continue;
+            }
+            let requires_archive_or_config_ext = pat.ends_with("\\.(?:jar|zip|json|toml|cfg)$")
+                || pat.ends_with("\\.(?:jar|zip|disabled)$")
+                || pat.ends_with("\\.(?:jar|apk|exe|json)$")
+                || pat.ends_with("\\.jar$");
+            for cand in slice {
+                if requires_archive_or_config_ext {
+                    let has_matching_ext = cand
+                        .rsplit('.')
+                        .next()
+                        .map(|ext| {
+                            ext.eq_ignore_ascii_case("jar")
+                                || ext.eq_ignore_ascii_case("zip")
+                                || ext.eq_ignore_ascii_case("json")
+                                || ext.eq_ignore_ascii_case("toml")
+                                || ext.eq_ignore_ascii_case("cfg")
+                                || ext.eq_ignore_ascii_case("disabled")
+                                || ext.eq_ignore_ascii_case("apk")
+                                || ext.eq_ignore_ascii_case("exe")
+                        })
+                        .unwrap_or(false)
+                        && cand.contains('.');
+                    if !has_matching_ext {
+                        continue;
+                    }
+                }
+                if crate::rules::bounded_regex_match(pat, cand) {
+                    return Some(pat.to_string());
+                }
+            }
+        }
+        return None;
+    }
+    for cand in slice {
+        if let Some(pat) = crate::rules::match_rule(rule, cand) {
+            return Some(pat);
+        }
+    }
+    None
 }
 
 fn read_u16_le(bytes: &[u8], off: usize) -> Option<u16> {
@@ -265,7 +654,10 @@ pub fn recover_local_zip_entries(bytes: &[u8]) -> Vec<LocalRecoveredEntry> {
     const MAX_RECOVERED_ENTRIES: usize = 8_000;
 
     while pos + 30 <= bytes.len() && out.len() < MAX_RECOVERED_ENTRIES {
-        let Some(rel) = bytes[pos..].windows(4).position(|w| w == [0x50, 0x4b, 0x03, 0x04]) else {
+        let Some(rel) = bytes[pos..]
+            .windows(4)
+            .position(|w| w == [0x50, 0x4b, 0x03, 0x04])
+        else {
             break;
         };
         let hdr = pos + rel;
@@ -285,7 +677,9 @@ pub fn recover_local_zip_entries(bytes: &[u8]) -> Vec<LocalRecoveredEntry> {
         }
 
         let name_start = hdr + 30;
-        let data_start = name_start.saturating_add(name_len).saturating_add(extra_len);
+        let data_start = name_start
+            .saturating_add(name_len)
+            .saturating_add(extra_len);
         if data_start > bytes.len() {
             pos = hdr + 4;
             continue;
@@ -353,16 +747,10 @@ pub fn recover_local_zip_entries(bytes: &[u8]) -> Vec<LocalRecoveredEntry> {
 
 fn is_metadata_or_inspectable(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    matches!(
-        lower.as_str(),
-        "fabric.mod.json"
-            | "quilt.mod.json"
-            | "mcmod.info"
-            | "meta-inf/mods.toml"
-            | "meta-inf/neoforge.mods.toml"
-            | "meta-inf/manifest.mf"
-    ) || lower.ends_with(".json")
+    is_manifest_path(&lower)
+        || lower.ends_with(".json")
         || lower.ends_with(".class")
+        || (lower.starts_with("meta-inf/jars/") && lower.ends_with(".jar"))
 }
 
 fn parse_fabric_or_quilt_json(path_lower: &str, text: &str, out: &mut ParsedManifest) {
@@ -540,9 +928,11 @@ fn extract_class_utf8_strings(bytes: &[u8]) -> Vec<String> {
                 if off + len > bytes.len() {
                     break;
                 }
-                if (3..=240).contains(&len) {
+                if (4..=200).contains(&len) {
                     if let Ok(s) = std::str::from_utf8(&bytes[off..off + len]) {
-                        out.push(s.to_string());
+                        if !is_noisy_utf8_constant(s) {
+                            out.push(s.to_string());
+                        }
                     }
                 }
                 off += len;
@@ -589,6 +979,296 @@ fn is_safe_standard_native(lower: &str) -> bool {
     )
 }
 
+#[derive(Default)]
+struct CollectedArchiveData {
+    zip_anomalies: Vec<String>,
+    manifest: ParsedManifest,
+    mixin_packages: Vec<String>,
+    namespaces: HashSet<String>,
+    embedded_files: Vec<String>,
+    nested_jars: Vec<String>,
+    nested_identity: Vec<String>,
+    nested_paths: Vec<String>,
+    level2_paths: Vec<String>,
+    level2_dotted_classes: Vec<String>,
+    level3_utf8: Vec<String>,
+    seen_utf8: HashSet<String>,
+    class_files_total: u32,
+    short_class_files: u32,
+    unicode_classes: bool,
+    classes_inspected: usize,
+    total_class_pool_bytes: usize,
+    seen_entry_names: HashSet<String>,
+    total_nested_bytes: usize,
+    nested_count: usize,
+}
+
+impl CollectedArchiveData {
+    fn record_entry_metadata(&mut self, entry_name: &str, is_nested: bool) {
+        let norm = entry_name.replace('\\', "/");
+        let lower = norm.to_ascii_lowercase();
+
+        if !is_nested && !self.seen_entry_names.insert(lower.clone()) && !lower.ends_with('/') {
+            self.zip_anomalies
+                .push(format!("Дублирующаяся запись в архиве: {norm}"));
+        }
+
+        if let Some(rest) = lower.strip_prefix("assets/") {
+            if let Some(ns) = rest.split('/').next() {
+                if !ns.is_empty()
+                    && !matches!(
+                        ns,
+                        "minecraft" | "realms" | "fabric" | "forge" | "neoforge" | "c"
+                    )
+                {
+                    if is_nested {
+                        self.nested_identity.push(format!("assets/{ns}/"));
+                    } else {
+                        self.namespaces.insert(ns.to_string());
+                    }
+                }
+            }
+        }
+
+        if !is_nested && lower.starts_with("meta-inf/jars/") && lower.ends_with(".jar") {
+            self.nested_jars.push(norm.clone());
+        }
+
+        if is_embedded_binary_name(&lower) && !is_safe_standard_native(&lower) {
+            self.embedded_files.push(norm.clone());
+        }
+
+        if lower.ends_with(".class") && !lower.starts_with("meta-inf/") && !is_nested {
+            self.class_files_total += 1;
+            let base = norm
+                .rsplit('/')
+                .next()
+                .unwrap_or(&norm)
+                .strip_suffix(".class")
+                .unwrap_or(&norm);
+            if base.chars().count() <= 2 {
+                self.short_class_files += 1;
+            }
+            if norm.chars().any(|c| !c.is_ascii() || c.is_control()) {
+                self.unicode_classes = true;
+            }
+        }
+
+        if !is_ignored_level2_path(&lower) {
+            if is_nested {
+                self.nested_paths.push(norm.clone());
+            } else {
+                self.level2_paths.push(norm.clone());
+                if lower.ends_with(".class") {
+                    let dotted = norm
+                        .strip_suffix(".class")
+                        .or_else(|| norm.strip_suffix(".CLASS"))
+                        .unwrap_or(&norm)
+                        .replace('/', ".");
+                    self.level2_dotted_classes.push(dotted);
+                }
+            }
+        }
+    }
+
+    fn collect_class_utf8(&mut self, class_bytes: &[u8]) {
+        if self.classes_inspected >= MAX_CLASSES_INSPECTED
+            || self.total_class_pool_bytes >= MAX_CLASS_POOL_BYTES
+        {
+            return;
+        }
+        self.classes_inspected += 1;
+        self.total_class_pool_bytes = self
+            .total_class_pool_bytes
+            .saturating_add(class_bytes.len());
+        for s in extract_class_utf8_strings(class_bytes) {
+            if self.level3_utf8.len() >= MAX_UTF8_UNIQUE_SAMPLES {
+                break;
+            }
+            if self.seen_utf8.insert(s.clone()) {
+                self.level3_utf8.push(s);
+            }
+        }
+    }
+
+    fn inspect_nested_jar(&mut self, nested_bytes: &[u8]) {
+        let Ok(mut nested_archive) = ZipArchive::new(Cursor::new(nested_bytes)) else {
+            return;
+        };
+        let mut nested_manifest = ParsedManifest::default();
+        let mut candidate_jsons: Vec<(String, String)> = Vec::new();
+        for i in 0..nested_archive.len() {
+            let Ok(mut file) = nested_archive.by_index(i) else {
+                continue;
+            };
+            let name = file.name().to_string();
+            let norm = name.replace('\\', "/");
+            let lower = norm.to_ascii_lowercase();
+            self.record_entry_metadata(&norm, true);
+
+            if is_manifest_path(&lower) && file.size() <= MAX_ENTRY_READ_BYTES as u64 {
+                let mut buf = Vec::new();
+                if file
+                    .by_ref()
+                    .take(MAX_ENTRY_READ_BYTES as u64)
+                    .read_to_end(&mut buf)
+                    .is_ok()
+                {
+                    let text = String::from_utf8_lossy(&buf);
+                    if matches!(
+                        lower.as_str(),
+                        "fabric.mod.json" | "quilt.mod.json" | "mcmod.info"
+                    ) {
+                        parse_fabric_or_quilt_json(&lower, &text, &mut nested_manifest);
+                    } else if lower == "meta-inf/mods.toml"
+                        || lower == "meta-inf/neoforge.mods.toml"
+                    {
+                        parse_mods_toml(&lower, &text, &mut nested_manifest);
+                    } else if lower == "meta-inf/manifest.mf" {
+                        parse_manifest_mf(&text, &mut nested_manifest);
+                    }
+                }
+            } else if lower.ends_with(".json")
+                && file.size() <= 256 * 1024
+                && candidate_jsons.len() < 64
+            {
+                let mut buf = Vec::new();
+                if file.by_ref().take(256 * 1024).read_to_end(&mut buf).is_ok() {
+                    candidate_jsons.push((norm, String::from_utf8_lossy(&buf).into_owned()));
+                }
+            }
+        }
+
+        if let Some(mid) = nested_manifest.mod_id {
+            self.nested_identity.push(mid);
+        }
+        if let Some(mname) = nested_manifest.name {
+            self.nested_identity.push(mname);
+        }
+        self.nested_identity
+            .extend(nested_manifest.mixin_configs.iter().cloned());
+        self.nested_identity
+            .extend(nested_manifest.manifest_mf_flags);
+
+        for (norm, text) in candidate_jsons {
+            let lower = norm.to_ascii_lowercase();
+            if lower.contains("mixin")
+                || nested_manifest
+                    .mixin_configs
+                    .iter()
+                    .any(|m| m.eq_ignore_ascii_case(&norm))
+            {
+                parse_mixin_json_text(&text, &mut self.mixin_packages);
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct JarHitState {
+    capabilities: Vec<ScannerModCapability>,
+    triggers: Vec<String>,
+    matched_rule_ids: Vec<String>,
+    findings: Vec<ScannerFinding>,
+    matched_rules_seen: HashSet<String>,
+    highest_sev: Option<Severity>,
+    has_cheat_rule: bool,
+    has_dll_rule: bool,
+    has_forbidden_mod_rule: bool,
+    has_conditional_rule: bool,
+}
+
+impl JarHitState {
+    fn record_rule_hit(
+        &mut self,
+        rule: &ScanRule,
+        pat: String,
+        filename: &str,
+        path_str: &str,
+        sha256: &str,
+        modified_at: Option<&str>,
+    ) {
+        if !self.matched_rules_seen.insert(rule.id.clone()) {
+            return;
+        }
+        self.triggers.push(format!("{} ({})", rule.name, pat));
+        self.matched_rule_ids.push(rule.id.clone());
+
+        if is_protector_or_cheat_rule(rule) {
+            self.has_cheat_rule = true;
+        } else if rule.category == "dll" {
+            self.has_dll_rule = true;
+            self.has_forbidden_mod_rule = true;
+        } else if rule.id == "mod-recording-conditional" {
+            self.has_conditional_rule = true;
+        } else {
+            self.has_forbidden_mod_rule = true;
+        }
+
+        self.highest_sev = Some(match self.highest_sev {
+            Some(prev) => prev.max(rule.severity),
+            None => rule.severity,
+        });
+
+        self.capabilities.push(ScannerModCapability {
+            id: Some(rule.id.clone()),
+            kind: Some(if rule.severity >= Severity::High {
+                "cheat".to_string()
+            } else {
+                "forbidden".to_string()
+            }),
+            title: Some(rule.name.clone()),
+            detail: Some(pat.clone()),
+            ..Default::default()
+        });
+
+        self.findings.push(ScannerFinding {
+            id: format!("jar-{}-{}", rule.id, &sha256[..8]),
+            category: rule.category.clone(),
+            severity: rule.severity,
+            title: format!("{}: {}", rule.name, filename),
+            description: Some(rule.description.clone()),
+            rule_name: Some(rule.name.clone()),
+            rule_id: Some(rule.id.clone()),
+            signature_name: Some(rule.name.clone()),
+            matched_value: Some(pat),
+            file_path: Some(path_str.to_string()),
+            path: Some(path_str.to_string()),
+            sha256: Some(sha256.to_string()),
+            timestamp: modified_at.map(|s| s.to_string()),
+            detected_at: modified_at.map(|s| s.to_string()),
+            source: Some("jar".to_string()),
+            ..Default::default()
+        });
+    }
+}
+
+fn class_inspect_priority(norm: &str, mixin_prefixes: &[String]) -> u8 {
+    let lower = norm.to_ascii_lowercase();
+    let dotted = lower.trim_end_matches(".class").replace('/', ".");
+    if lower.contains("mixin")
+        || mixin_prefixes
+            .iter()
+            .any(|p| !p.is_empty() && dotted.starts_with(p))
+    {
+        return 0;
+    }
+    if norm.chars().any(|c| !c.is_ascii() || c.is_control()) {
+        return 3;
+    }
+    let base = norm
+        .rsplit('/')
+        .next()
+        .unwrap_or(norm)
+        .strip_suffix(".class")
+        .unwrap_or(norm);
+    if base.chars().count() <= 2 {
+        2
+    } else {
+        1
+    }
+}
+
 fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<AnalyzedJarOutcome> {
     let path_str = item.path.to_string_lossy().to_string();
     let filename = item
@@ -615,7 +1295,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
                 size: Some(size),
                 status: "unknown".to_string(),
                 minecraft_dir: item.minecraft_dir.clone(),
-                notes: Some("Файл превышает 120 МБ и пропущен при полном анализе.".to_string()),
+                notes: Some("Файл превышает 260 МБ и пропущен при полном анализе.".to_string()),
                 modified_at,
                 ..Default::default()
             },
@@ -624,144 +1304,243 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
 
-    let bytes = fs::read(&item.path).ok()?;
-    let sha256 = sha256_hex(&bytes);
+    let sha256 = stream_sha256_hex(&item.path).ok()?;
     let allowed_meta = rules.is_allowed_sha256(&sha256);
 
-    let mut zip_anomalies: Vec<String> = Vec::new();
-    let mut entry_names: Vec<String> = Vec::new();
-    let mut manifest = ParsedManifest::default();
-    let mut mixin_packages: Vec<String> = Vec::new();
-    let mut namespaces: HashSet<String> = HashSet::new();
-    let mut embedded_files: Vec<String> = Vec::new();
-    let mut nested_jars: Vec<String> = Vec::new();
-    let mut class_files_total = 0u32;
-    let mut short_class_files = 0u32;
-    let mut unicode_classes = false;
-    let mut class_utf8_samples: Vec<String> = Vec::new();
-    let mut seen_entry_names: HashSet<String> = HashSet::new();
-
-    let mut inspect_entry = |entry_name: &str, content: Option<&[u8]>| {
-        let norm = entry_name.replace('\\', "/");
-        let lower = norm.to_ascii_lowercase();
-
-        if !seen_entry_names.insert(lower.clone()) && !lower.ends_with('/') {
-            zip_anomalies.push(format!("Дублирующаяся запись в архиве: {norm}"));
-        }
-
-        entry_names.push(norm.clone());
-
-        if let Some(rest) = lower.strip_prefix("assets/") {
-            if let Some(ns) = rest.split('/').next() {
-                if !ns.is_empty()
-                    && !matches!(
-                        ns,
-                        "minecraft" | "realms" | "fabric" | "forge" | "neoforge" | "c"
-                    )
-                {
-                    namespaces.insert(ns.to_string());
-                }
-            }
-        }
-
-        if lower.starts_with("meta-inf/jars/") && lower.ends_with(".jar") {
-            nested_jars.push(norm.clone());
-        }
-
-        if is_embedded_binary_name(&lower) && !is_safe_standard_native(&lower) {
-            embedded_files.push(norm.clone());
-        }
-
-        if lower.ends_with(".class") && !lower.starts_with("meta-inf/") {
-            class_files_total += 1;
-            let base = norm
-                .rsplit('/')
-                .next()
-                .unwrap_or(&norm)
-                .strip_suffix(".class")
-                .unwrap_or(&norm);
-            if base.chars().count() <= 2 {
-                short_class_files += 1;
-            }
-            if norm.chars().any(|c| !c.is_ascii() || c.is_control()) {
-                unicode_classes = true;
-            }
-            if allowed_meta.is_none() && class_utf8_samples.len() < 4000 {
-                if let Some(raw) = content {
-                    for s in extract_class_utf8_strings(raw).into_iter().take(80) {
-                        class_utf8_samples.push(s);
-                    }
-                }
-            }
-        }
-
-        if let Some(raw) = content {
-            let text = String::from_utf8_lossy(raw);
-            if matches!(
-                lower.as_str(),
-                "fabric.mod.json" | "quilt.mod.json" | "mcmod.info"
-            ) {
-                parse_fabric_or_quilt_json(&lower, &text, &mut manifest);
-            } else if lower == "meta-inf/mods.toml" || lower == "meta-inf/neoforge.mods.toml" {
-                parse_mods_toml(&lower, &text, &mut manifest);
-            } else if lower == "meta-inf/manifest.mf" {
-                parse_manifest_mf(&text, &mut manifest);
-            } else if lower.ends_with(".json")
-                && (lower.contains("mixin")
-                    || manifest
-                        .mixin_configs
-                        .iter()
-                        .any(|m| m.eq_ignore_ascii_case(&norm)))
-            {
-                if let Ok(v) = serde_json::from_str::<Value>(&text) {
-                    if let Some(pkg) = v.get("package").and_then(|p| p.as_str()) {
-                        mixin_packages.push(pkg.to_string());
-                    }
-                }
-            }
-        }
-    };
-
+    let mut data = CollectedArchiveData::default();
     let mut archive_corrupt = false;
     let mut recovered_for_anomaly = false;
 
-    match ZipArchive::new(Cursor::new(&bytes)) {
+    let file = fs::File::open(&item.path).ok()?;
+    match ZipArchive::new(BufReader::new(file)) {
         Ok(mut archive) => {
+            let mut json_indices: Vec<(usize, String)> = Vec::new();
+            let mut nested_indices: Vec<usize> = Vec::new();
+            let mut class_entries: Vec<(usize, String)> = Vec::new();
+
             for i in 0..archive.len() {
-                if let Ok(mut file) = archive.by_index(i) {
-                    let name = file.name().to_string();
-                    let inspect_content = is_metadata_or_inspectable(&name)
-                        && file.size() <= MAX_ENTRY_READ_BYTES as u64;
-                    if inspect_content {
+                let Ok(mut file) = archive.by_index(i) else {
+                    continue;
+                };
+                let name = file.name().to_string();
+                let norm = name.replace('\\', "/");
+                let lower = norm.to_ascii_lowercase();
+                data.record_entry_metadata(&norm, false);
+
+                if is_manifest_path(&lower) && file.size() <= MAX_ENTRY_READ_BYTES as u64 {
+                    let mut buf = Vec::new();
+                    if file
+                        .by_ref()
+                        .take(MAX_ENTRY_READ_BYTES as u64)
+                        .read_to_end(&mut buf)
+                        .is_ok()
+                    {
+                        let text = String::from_utf8_lossy(&buf);
+                        if matches!(
+                            lower.as_str(),
+                            "fabric.mod.json" | "quilt.mod.json" | "mcmod.info"
+                        ) {
+                            parse_fabric_or_quilt_json(&lower, &text, &mut data.manifest);
+                        } else if lower == "meta-inf/mods.toml"
+                            || lower == "meta-inf/neoforge.mods.toml"
+                        {
+                            parse_mods_toml(&lower, &text, &mut data.manifest);
+                        } else if lower == "meta-inf/manifest.mf" {
+                            parse_manifest_mf(&text, &mut data.manifest);
+                        }
+                    }
+                } else if lower.ends_with(".json") && file.size() <= 256 * 1024 {
+                    json_indices.push((i, norm));
+                } else if lower.starts_with("meta-inf/jars/")
+                    && lower.ends_with(".jar")
+                    && file.size() <= MAX_NESTED_JAR_BYTES as u64
+                {
+                    nested_indices.push(i);
+                } else if allowed_meta.is_none()
+                    && lower.ends_with(".class")
+                    && !is_ignored_class_for_utf8(&lower)
+                    && file.size() <= MAX_ENTRY_READ_BYTES as u64
+                {
+                    class_entries.push((i, norm));
+                }
+            }
+
+            for (idx, norm) in json_indices {
+                let lower = norm.to_ascii_lowercase();
+                if lower.contains("mixin")
+                    || data
+                        .manifest
+                        .mixin_configs
+                        .iter()
+                        .any(|m| m.eq_ignore_ascii_case(&norm))
+                {
+                    if let Ok(mut f) = archive.by_index(idx) {
                         let mut buf = Vec::new();
-                        let _ = file
-                            .by_ref()
+                        if f.by_ref().take(256 * 1024).read_to_end(&mut buf).is_ok() {
+                            let text = String::from_utf8_lossy(&buf);
+                            parse_mixin_json_text(&text, &mut data.mixin_packages);
+                        }
+                    }
+                }
+            }
+
+            for idx in nested_indices {
+                if data.nested_count >= MAX_NESTED_JARS
+                    || data.total_nested_bytes >= MAX_TOTAL_NESTED_BYTES
+                {
+                    break;
+                }
+                if let Ok(mut f) = archive.by_index(idx) {
+                    let mut buf = Vec::new();
+                    if f.by_ref()
+                        .take(MAX_NESTED_JAR_BYTES as u64)
+                        .read_to_end(&mut buf)
+                        .is_ok()
+                    {
+                        data.nested_count += 1;
+                        data.total_nested_bytes = data.total_nested_bytes.saturating_add(buf.len());
+                        data.inspect_nested_jar(&buf);
+                    }
+                }
+            }
+
+            if allowed_meta.is_none() && !class_entries.is_empty() {
+                let mixin_prefixes: Vec<String> = data
+                    .mixin_packages
+                    .iter()
+                    .map(|p| p.to_ascii_lowercase())
+                    .collect();
+                class_entries
+                    .sort_by_key(|(_, norm)| class_inspect_priority(norm, &mixin_prefixes));
+                for (idx, _) in class_entries {
+                    if data.classes_inspected >= MAX_CLASSES_INSPECTED
+                        || data.total_class_pool_bytes >= MAX_CLASS_POOL_BYTES
+                    {
+                        break;
+                    }
+                    if let Ok(mut f) = archive.by_index(idx) {
+                        let mut buf = Vec::new();
+                        if f.by_ref()
                             .take(MAX_ENTRY_READ_BYTES as u64)
-                            .read_to_end(&mut buf);
-                        inspect_entry(&name, Some(&buf));
-                    } else {
-                        inspect_entry(&name, None);
+                            .read_to_end(&mut buf)
+                            .is_ok()
+                        {
+                            data.collect_class_utf8(&buf);
+                        }
                     }
                 }
             }
         }
         Err(_) => {
+            let bytes = fs::read(&item.path).ok()?;
             let recovered = recover_local_zip_entries(&bytes);
             if recovered.is_empty() {
                 archive_corrupt = true;
             } else {
                 recovered_for_anomaly = true;
+                let mut deferred_jsons: Vec<(String, Vec<u8>)> = Vec::new();
+                let mut deferred_nested: Vec<Vec<u8>> = Vec::new();
+                let mut deferred_classes: Vec<(String, Vec<u8>)> = Vec::new();
+
                 for entry in recovered {
-                    let data_opt = (!entry.data.is_empty()).then_some(entry.data.as_slice());
-                    inspect_entry(&entry.name, data_opt);
+                    let norm = entry.name.replace('\\', "/");
+                    let lower = norm.to_ascii_lowercase();
+                    data.record_entry_metadata(&norm, false);
+
+                    if entry.data.is_empty() {
+                        continue;
+                    }
+                    if is_manifest_path(&lower) {
+                        let text = String::from_utf8_lossy(&entry.data);
+                        if matches!(
+                            lower.as_str(),
+                            "fabric.mod.json" | "quilt.mod.json" | "mcmod.info"
+                        ) {
+                            parse_fabric_or_quilt_json(&lower, &text, &mut data.manifest);
+                        } else if lower == "meta-inf/mods.toml"
+                            || lower == "meta-inf/neoforge.mods.toml"
+                        {
+                            parse_mods_toml(&lower, &text, &mut data.manifest);
+                        } else if lower == "meta-inf/manifest.mf" {
+                            parse_manifest_mf(&text, &mut data.manifest);
+                        }
+                    } else if lower.ends_with(".json") {
+                        deferred_jsons.push((norm, entry.data));
+                    } else if lower.starts_with("meta-inf/jars/") && lower.ends_with(".jar") {
+                        deferred_nested.push(entry.data);
+                    } else if allowed_meta.is_none()
+                        && lower.ends_with(".class")
+                        && !is_ignored_class_for_utf8(&lower)
+                    {
+                        deferred_classes.push((norm, entry.data));
+                    }
+                }
+
+                for (norm, raw) in deferred_jsons {
+                    let lower = norm.to_ascii_lowercase();
+                    if lower.contains("mixin")
+                        || data
+                            .manifest
+                            .mixin_configs
+                            .iter()
+                            .any(|m| m.eq_ignore_ascii_case(&norm))
+                    {
+                        let text = String::from_utf8_lossy(&raw);
+                        parse_mixin_json_text(&text, &mut data.mixin_packages);
+                    }
+                }
+                for nested in deferred_nested {
+                    if data.nested_count >= MAX_NESTED_JARS
+                        || data.total_nested_bytes >= MAX_TOTAL_NESTED_BYTES
+                    {
+                        break;
+                    }
+                    data.nested_count += 1;
+                    data.total_nested_bytes = data.total_nested_bytes.saturating_add(nested.len());
+                    data.inspect_nested_jar(&nested);
+                }
+                if allowed_meta.is_none() {
+                    let mixin_prefixes: Vec<String> = data
+                        .mixin_packages
+                        .iter()
+                        .map(|p| p.to_ascii_lowercase())
+                        .collect();
+                    deferred_classes
+                        .sort_by_key(|(norm, _)| class_inspect_priority(norm, &mixin_prefixes));
+                    for (_, raw) in deferred_classes {
+                        if data.classes_inspected >= MAX_CLASSES_INSPECTED
+                            || data.total_class_pool_bytes >= MAX_CLASS_POOL_BYTES
+                        {
+                            break;
+                        }
+                        data.collect_class_utf8(&raw);
+                    }
                 }
             }
         }
     }
 
-    drop(inspect_entry);
+    let CollectedArchiveData {
+        mut zip_anomalies,
+        manifest,
+        mixin_packages,
+        namespaces,
+        mut embedded_files,
+        mut nested_jars,
+        nested_identity,
+        nested_paths,
+        level2_paths,
+        level2_dotted_classes,
+        level3_utf8,
+        class_files_total,
+        short_class_files,
+        unicode_classes,
+        ..
+    } = data;
+
     if archive_corrupt {
-        zip_anomalies.push("Повреждённый ZIP/JAR заголовок (не удалось прочитать записи)".to_string());
+        zip_anomalies
+            .push("Повреждённый ZIP/JAR заголовок (не удалось прочитать записи)".to_string());
     } else if recovered_for_anomaly {
         zip_anomalies.push(
             "Отсутствует или повреждён Central Directory (восстановлено по локальным PK-заголовкам)"
@@ -774,16 +1553,124 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
     } else {
         0.0
     };
-    let obfuscated = unicode_classes || (class_files_total >= 15 && short_ratio >= 0.45);
+    let mut obfuscated =
+        unicode_classes || (!item.is_version_jar && class_files_total >= 15 && short_ratio >= 0.45);
 
-    let mut capabilities: Vec<ScannerModCapability> = Vec::new();
-    let mut triggers: Vec<String> = Vec::new();
-    let mut matched_rule_ids: Vec<String> = Vec::new();
-    let mut findings: Vec<ScannerFinding> = Vec::new();
+    let has_hard_embedded = embedded_files.iter().any(|f| {
+        let l = f.to_ascii_lowercase();
+        l.ends_with(".exe") || l.ends_with(".dvm") || l.ends_with(".dbd")
+    });
+
+    // Level 1 (Metadata / Identity)
+    let mut level1_identity: Vec<String> = vec![filename.clone()];
+    if item.is_version_jar {
+        if let Some(parent_name) = item
+            .path
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+        {
+            level1_identity.push(parent_name.to_string());
+        }
+    }
+    if let Some(ref mid) = manifest.mod_id {
+        level1_identity.push(mid.clone());
+    }
+    if let Some(ref mname) = manifest.name {
+        level1_identity.push(mname.clone());
+    }
+    level1_identity.extend(manifest.mixin_configs.iter().cloned());
+    for pkg in &mixin_packages {
+        level1_identity.push(pkg.clone());
+        let slash = pkg.replace('.', "/");
+        if slash != *pkg {
+            level1_identity.push(slash);
+        }
+    }
+    level1_identity.extend(manifest.manifest_mf_flags.iter().cloned());
+    level1_identity.extend(namespaces.iter().map(|ns| format!("assets/{ns}/")));
+    level1_identity.extend(embedded_files.iter().cloned());
+    level1_identity.extend(nested_jars.iter().cloned());
+    level1_identity.extend(nested_identity);
+
+    let mut matched_protector_markers: Vec<&'static str> = Vec::new();
+    let mut matched_hard_cheat_markers: Vec<&'static str> = Vec::new();
+    for item_str in level1_identity
+        .iter()
+        .chain(level2_paths.iter())
+        .chain(level2_dotted_classes.iter())
+        .chain(nested_paths.iter())
+    {
+        let lower = item_str.to_ascii_lowercase();
+        for &pat in HARD_PROTECTOR_MARKERS {
+            if lower.contains(pat) && !matched_protector_markers.contains(&pat) {
+                matched_protector_markers.push(pat);
+            }
+        }
+        for &pat in HARD_CHEAT_PACKAGE_MARKERS {
+            if lower.contains(pat) && !matched_hard_cheat_markers.contains(&pat) {
+                matched_hard_cheat_markers.push(pat);
+            }
+        }
+    }
+    let has_protector_marker = !matched_protector_markers.is_empty();
+    let has_hard_cheat_marker = !matched_hard_cheat_markers.is_empty();
+
+    let mut ns_vec: Vec<String> = namespaces.into_iter().collect();
+    ns_vec.sort();
+    ns_vec.truncate(20);
+
+    // Priority check for SHA-256 whitelist: only check hard anomalies (exe/dvm/dbd, ZIP spoofing/protector)
+    if let Some(allowed) = allowed_meta {
+        if !has_hard_embedded && zip_anomalies.is_empty() && !has_protector_marker {
+            obfuscated = false;
+            embedded_files.truncate(20);
+            nested_jars.truncate(20);
+            let notes = Some(format!(
+                "SHA-256 подтверждён в белом списке модов FunTime{}.",
+                allowed
+                    .name
+                    .as_deref()
+                    .map(|n| format!(" ({n})"))
+                    .unwrap_or_default()
+            ));
+            return Some(AnalyzedJarOutcome {
+                from_mods_dir: item.from_mods_dir,
+                mod_entry: ScannerModEntry {
+                    id: Some(format!("mod-{}", &sha256[..12])),
+                    filename,
+                    file_path: Some(path_str.clone()),
+                    path: Some(path_str),
+                    size: Some(size),
+                    sha256: Some(sha256),
+                    status: "allowed".to_string(),
+                    mod_id: manifest.mod_id,
+                    name: manifest.name.or_else(|| allowed.name.clone()),
+                    version: manifest.version,
+                    loader: manifest.loader,
+                    minecraft_dir: item.minecraft_dir.clone(),
+                    capabilities: Vec::new(),
+                    obfuscated,
+                    zip_anomalies,
+                    asset_namespaces: ns_vec,
+                    embedded_files,
+                    nested_jars,
+                    triggers: Vec::new(),
+                    matched_rules: Vec::new(),
+                    notes,
+                    modified_at,
+                },
+                findings: Vec::new(),
+                timeline: Vec::new(),
+            });
+        }
+    }
+
+    let mut hits = JarHitState::default();
     let mut timeline: Vec<ScannerTimelineEvent> = Vec::new();
 
     if unicode_classes {
-        capabilities.push(ScannerModCapability {
+        hits.capabilities.push(ScannerModCapability {
             id: Some("cap-unicode-classes".to_string()),
             kind: Some("signal".to_string()),
             title: Some("Unicode-имена классов".to_string()),
@@ -792,7 +1679,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
     if obfuscated && !unicode_classes {
-        capabilities.push(ScannerModCapability {
+        hits.capabilities.push(ScannerModCapability {
             id: Some("cap-short-classes".to_string()),
             kind: Some("signal".to_string()),
             title: Some("Обфускация имён классов".to_string()),
@@ -803,7 +1690,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
     for flag in &manifest.manifest_mf_flags {
-        capabilities.push(ScannerModCapability {
+        hits.capabilities.push(ScannerModCapability {
             id: Some("cap-manifest".to_string()),
             kind: Some("signal".to_string()),
             title: Some(flag.clone()),
@@ -813,8 +1700,8 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
 
     let bytecode_analysis = if allowed_meta.is_none() {
         detect_bytecode_cheat_modules(
-            &class_utf8_samples,
-            &entry_names,
+            &level3_utf8,
+            &level2_paths,
             &manifest.mixin_configs,
             &mixin_packages,
         )
@@ -822,132 +1709,148 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         BytecodeCheatAnalysis::default()
     };
 
-    // Build candidate strings for rules matching
-    let mut candidates: Vec<String> = vec![filename.clone(), path_str.clone()];
-    if let Some(ref mid) = manifest.mod_id {
-        candidates.push(mid.clone());
-    }
-    if let Some(ref mname) = manifest.name {
-        candidates.push(mname.clone());
-    }
-    candidates.extend(manifest.mixin_configs.iter().cloned());
-    candidates.extend(mixin_packages.iter().cloned());
-    candidates.extend(
-        namespaces
-            .iter()
-            .map(|ns| format!("assets/{ns}/")),
-    );
-    candidates.extend(embedded_files.iter().cloned());
-    candidates.extend(
-        entry_names
-            .iter()
-            .filter(|n| !n.ends_with('/'))
-            .take(5000)
-            .cloned(),
-    );
-    candidates.extend(class_utf8_samples);
+    // Pass A: Explicit cheat_client, injector, prot-*, and (non-version) dll rules
+    let mut confirmed_level12_hits: Vec<(&ScanRule, String)> = Vec::new();
+    let mut level3_only_hits: Vec<(&ScanRule, String)> = Vec::new();
 
-    let mut matched_rules_seen: HashSet<String> = HashSet::new();
-    let mut highest_sev: Option<Severity> = None;
-    let mut has_cheat_rule = false;
-    let mut has_forbidden_mod_rule = false;
-    let mut has_conditional_rule = false;
+    let sha256_slice = [sha256.clone()];
+    for rule in rules.rules_for_target("jar") {
+        let is_core_rule = is_protector_or_cheat_rule(rule);
+        let is_dll_rule = !item.is_version_jar && rule.category == "dll";
+        let is_hash_rule = is_sha256_hash_rule(rule);
+        if !is_core_rule && !is_dll_rule && !is_hash_rule {
+            continue;
+        }
+        if allowed_meta.is_some() && !rule.id.starts_with("prot-") && !is_hash_rule {
+            continue;
+        }
 
-    let has_hard_embedded = embedded_files.iter().any(|f| {
-        let l = f.to_ascii_lowercase();
-        l.ends_with(".exe") || l.ends_with(".dvm") || l.ends_with(".dbd")
-    });
-
-    if allowed_meta.is_none() || !zip_anomalies.is_empty() || has_hard_embedded {
-        for rule in rules.rules_for_target("jar") {
-            let mut hit_pattern: Option<String> = None;
-            for cand in &candidates {
-                if let Some(pat) = crate::rules::match_rule(rule, cand) {
-                    hit_pattern = Some(pat);
-                    break;
-                }
+        if is_hash_rule {
+            if let Some(pat) = match_rule_on_slice(rule, &sha256_slice) {
+                confirmed_level12_hits.push((rule, pat));
             }
-            if let Some(pat) = hit_pattern {
-                if matched_rules_seen.insert(rule.id.clone()) {
-                    triggers.push(format!("{} ({})", rule.name, pat));
-                    matched_rule_ids.push(rule.id.clone());
+            continue;
+        }
 
-                    if rule.category == "cheat_client"
-                        || rule.category == "injector"
-                        || rule.id.starts_with("prot-")
-                    {
-                        has_cheat_rule = true;
-                    } else if rule.id == "mod-recording-conditional" {
-                        has_conditional_rule = true;
-                    } else {
-                        has_forbidden_mod_rule = true;
-                    }
-
-                    highest_sev = Some(match highest_sev {
-                        Some(prev) => prev.max(rule.severity),
-                        None => rule.severity,
-                    });
-
-                    capabilities.push(ScannerModCapability {
-                        id: Some(rule.id.clone()),
-                        kind: Some(if rule.severity >= Severity::High {
-                            "cheat".to_string()
-                        } else {
-                            "forbidden".to_string()
-                        }),
-                        title: Some(rule.name.clone()),
-                        detail: Some(pat.clone()),
-                        ..Default::default()
-                    });
-
-                    findings.push(ScannerFinding {
-                        id: format!("jar-{}-{}", rule.id, &sha256[..8]),
-                        category: rule.category.clone(),
-                        severity: rule.severity,
-                        title: format!("{}: {}", rule.name, filename),
-                        description: Some(rule.description.clone()),
-                        rule_name: Some(rule.name.clone()),
-                        rule_id: Some(rule.id.clone()),
-                        signature_name: Some(rule.name.clone()),
-                        matched_value: Some(pat),
-                        file_path: Some(path_str.clone()),
-                        path: Some(path_str.clone()),
-                        sha256: Some(sha256.clone()),
-                        timestamp: modified_at.clone(),
-                        detected_at: modified_at.clone(),
-                        source: Some("jar".to_string()),
-                        ..Default::default()
-                    });
+        if let Some(pat) = match_rule_on_slice(rule, &level1_identity) {
+            confirmed_level12_hits.push((rule, pat));
+        } else if let Some(pat) = match_rule_on_slice(rule, &level2_paths)
+            .or_else(|| match_rule_on_slice(rule, &level2_dotted_classes))
+            .or_else(|| {
+                if is_core_rule {
+                    match_rule_on_slice(rule, &nested_paths)
+                } else {
+                    None
                 }
+            })
+        {
+            confirmed_level12_hits.push((rule, pat));
+        } else if is_core_rule && allowed_meta.is_none() {
+            if let Some(pat) = match_rule_on_slice(rule, &level3_utf8) {
+                level3_only_hits.push((rule, pat));
             }
         }
     }
 
-    let matched_cheat_rule = has_cheat_rule;
+    for (rule, pat) in &confirmed_level12_hits {
+        hits.record_rule_hit(
+            rule,
+            pat.clone(),
+            &filename,
+            &path_str,
+            &sha256,
+            modified_at.as_deref(),
+        );
+    }
 
-    if allowed_meta.is_none()
-        && !bytecode_analysis.detected_families.is_empty()
-        && (bytecode_analysis.detected_families.len() >= 2
-            || obfuscated
-            || !zip_anomalies.is_empty()
-            || unicode_classes
-            || bytecode_analysis.class_utf8_hit_count >= 2)
-    {
-        has_cheat_rule = true;
-        highest_sev = Some(match highest_sev {
-            Some(prev) => prev.max(Severity::Critical),
-            None => Severity::Critical,
+    let bytecode_corroborates = if item.is_version_jar {
+        bytecode_analysis.detected_families.len() >= 2
+    } else {
+        !bytecode_analysis.detected_families.is_empty()
+    };
+    let has_corroboration_for_l3 = !confirmed_level12_hits.is_empty()
+        || has_protector_marker
+        || has_hard_cheat_marker
+        || has_hard_embedded
+        || !embedded_files.is_empty()
+        || unicode_classes
+        || recovered_for_anomaly
+        || bytecode_corroborates
+        || level3_only_hits.len() >= 2;
+
+    if has_corroboration_for_l3 {
+        for (rule, pat) in level3_only_hits {
+            hits.record_rule_hit(
+                rule,
+                pat,
+                &filename,
+                &path_str,
+                &sha256,
+                modified_at.as_deref(),
+            );
+        }
+    }
+
+    if (has_protector_marker || has_hard_cheat_marker) && !hits.has_cheat_rule {
+        hits.has_cheat_rule = true;
+        hits.highest_sev = Some(Severity::Critical);
+        let mut combined_markers: Vec<&str> = Vec::new();
+        combined_markers.extend(matched_protector_markers.iter().copied());
+        combined_markers.extend(matched_hard_cheat_markers.iter().copied());
+        let markers_str = combined_markers.join(", ");
+        hits.triggers
+            .push(format!("Протектор/чит-пакет ({markers_str})"));
+        hits.matched_rule_ids
+            .push("jar-hard-protector-cheat".to_string());
+        hits.findings.push(ScannerFinding {
+            id: format!("jar-prot-{}", &sha256[..8]),
+            category: "cheat_client".to_string(),
+            severity: Severity::Critical,
+            title: format!("Протектор или скрытый чит-пакет: {filename}"),
+            description: Some(format!(
+                "В структуре JAR обнаружены явные маркеры протектора или чит-рантайма: {markers_str}."
+            )),
+            rule_name: Some("Коммерческий протектор / чит-рантайм".to_string()),
+            rule_id: Some("jar-hard-protector-cheat".to_string()),
+            matched_value: Some(markers_str),
+            file_path: Some(path_str.clone()),
+            path: Some(path_str.clone()),
+            sha256: Some(sha256.clone()),
+            timestamp: modified_at.clone(),
+            detected_at: modified_at.clone(),
+            source: Some("jar".to_string()),
+            ..Default::default()
         });
+    }
+
+    let trigger_bytecode = if allowed_meta.is_some() {
+        false
+    } else if item.is_version_jar {
+        bytecode_analysis.detected_families.len() >= 2
+    } else {
+        !bytecode_analysis.detected_families.is_empty()
+            && (bytecode_analysis.detected_families.len() >= 2
+                || obfuscated
+                || !zip_anomalies.is_empty()
+                || unicode_classes
+                || bytecode_analysis.class_utf8_hit_count >= 2)
+    };
+
+    if trigger_bytecode {
+        hits.has_cheat_rule = true;
+        hits.highest_sev = Some(Severity::Critical);
 
         let mut family_labels = Vec::with_capacity(bytecode_analysis.detected_families.len());
         for (label, tokens) in &bytecode_analysis.detected_families {
             family_labels.push(*label);
-            triggers.push(format!("{label} ({})", tokens.join(", ")));
+            hits.triggers
+                .push(format!("{label} ({})", tokens.join(", ")));
         }
-        matched_rule_ids.push("bytecode-cheat-modules".to_string());
+        hits.matched_rule_ids
+            .push("bytecode-cheat-modules".to_string());
 
         let matched_tokens_str = bytecode_analysis.matched_tokens.join(", ");
-        capabilities.push(ScannerModCapability {
+        hits.capabilities.push(ScannerModCapability {
             id: Some("bytecode-cheat-modules".to_string()),
             kind: Some("cheat".to_string()),
             title: Some("Чит-модули в байткоде".to_string()),
@@ -955,7 +1858,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
             ..Default::default()
         });
 
-        findings.push(ScannerFinding {
+        hits.findings.push(ScannerFinding {
             id: format!("jar-bytecode-cheat-{}", &sha256[..8]),
             category: "cheat_client".to_string(),
             severity: Severity::Critical,
@@ -979,45 +1882,52 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
 
-    let spoofed_mod_id = manifest.mod_id.as_deref().and_then(|raw_id| {
-        let lower_id = raw_id.trim().to_ascii_lowercase();
-        POPULAR_LEGIT_MOD_IDS
-            .iter()
-            .any(|&known| lower_id == known)
-            .then_some(raw_id.trim())
-    });
+    let claimed_legit_mod = detect_claimed_legit_mod(&filename, &manifest);
+    let package_mismatch = claimed_legit_mod
+        .as_deref()
+        .map(|claimed| has_expected_package_mismatch(claimed, &level2_paths))
+        .unwrap_or(false);
 
-    let is_spoofed_mod = spoofed_mod_id.is_some()
+    let is_spoofed_mod = claimed_legit_mod.is_some()
+        && !item.is_version_jar
         && allowed_meta.is_none()
-        && (!bytecode_analysis.detected_families.is_empty()
+        && (hits.has_cheat_rule
+            || hits.has_dll_rule
             || has_hard_embedded
+            || has_protector_marker
+            || has_hard_cheat_marker
+            || !bytecode_analysis.detected_families.is_empty()
             || recovered_for_anomaly
             || unicode_classes
-            || matched_cheat_rule);
+            || (package_mismatch
+                && (obfuscated || !zip_anomalies.is_empty() || !embedded_files.is_empty())));
 
     if is_spoofed_mod {
-        if let Some(raw_mod_id) = spoofed_mod_id {
-            let prior_triggers = triggers.clone();
-            has_cheat_rule = true;
-            highest_sev = Some(Severity::Critical);
+        if let Some(ref raw_mod_id) = claimed_legit_mod {
+            let prior_triggers = hits.triggers.clone();
+            hits.has_cheat_rule = true;
+            hits.highest_sev = Some(Severity::Critical);
 
             let spoof_trigger = format!("Маскировка чита под популярный мод ({raw_mod_id})");
-            triggers.push(spoof_trigger.clone());
-            matched_rule_ids.push("jar-spoofed-popular-mod".to_string());
+            hits.triggers.push(spoof_trigger.clone());
+            hits.matched_rule_ids
+                .push("jar-spoofed-popular-mod".to_string());
 
             let matched_modules_detail = if !bytecode_analysis.matched_tokens.is_empty() {
                 bytecode_analysis.matched_tokens.join(", ")
             } else if !prior_triggers.is_empty() {
                 prior_triggers.join(", ")
-            } else if has_hard_embedded {
+            } else if has_hard_embedded || !embedded_files.is_empty() {
                 embedded_files.join(", ")
             } else if recovered_for_anomaly {
                 "повреждён Central Directory ZIP/JAR".to_string()
-            } else {
+            } else if unicode_classes {
                 "Unicode-имена классов".to_string()
+            } else {
+                "несоответствие пакетов классов заявленному моду".to_string()
             };
 
-            capabilities.push(ScannerModCapability {
+            hits.capabilities.push(ScannerModCapability {
                 id: Some("jar-spoofed-popular-mod".to_string()),
                 kind: Some("cheat".to_string()),
                 title: Some(spoof_trigger),
@@ -1025,7 +1935,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
                 ..Default::default()
             });
 
-            findings.push(ScannerFinding {
+            hits.findings.push(ScannerFinding {
                 id: format!("jar-spoof-{}", &sha256[..8]),
                 category: "cheat_client".to_string(),
                 severity: Severity::Critical,
@@ -1037,7 +1947,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
                 rule_id: Some("jar-spoofed-popular-mod".to_string()),
                 signature_name: Some(format!("Spoofed {raw_mod_id}")),
                 matched_value: Some(if bytecode_analysis.matched_tokens.is_empty() {
-                    raw_mod_id.to_string()
+                    format!("{raw_mod_id}: {matched_modules_detail}")
                 } else {
                     format!("{raw_mod_id}: {}", bytecode_analysis.matched_tokens.join(", "))
                 }),
@@ -1052,10 +1962,55 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         }
     }
 
+    // Pass B: Generic `category == "mod"` rules (ONLY Level 1 & Level 2; skipped for versions/ and clean allowed mod_ids)
+    let is_allowed_funtime_mod_id = manifest
+        .mod_id
+        .as_deref()
+        .map(|id| {
+            let norm = id.trim().to_ascii_lowercase();
+            ALLOWED_FUNTIME_MOD_IDS.iter().any(|&a| a == norm)
+        })
+        .unwrap_or(false);
+
+    let skip_generic_mod_rules = item.is_version_jar
+        || (is_allowed_funtime_mod_id
+            && !is_spoofed_mod
+            && !hits.has_cheat_rule
+            && !hits.has_dll_rule
+            && !has_protector_marker
+            && !has_hard_cheat_marker
+            && !has_hard_embedded
+            && !package_mismatch);
+
+    if allowed_meta.is_none() && !skip_generic_mod_rules {
+        for rule in rules.rules_for_target("jar") {
+            if rule.category != "mod"
+                || is_protector_or_cheat_rule(rule)
+                || is_sha256_hash_rule(rule)
+            {
+                continue;
+            }
+            if let Some(pat) = match_rule_on_slice(rule, &level1_identity)
+                .or_else(|| match_rule_on_slice(rule, &level2_paths))
+                .or_else(|| match_rule_on_slice(rule, &level2_dotted_classes))
+            {
+                hits.record_rule_hit(
+                    rule,
+                    pat,
+                    &filename,
+                    &path_str,
+                    &sha256,
+                    modified_at.as_deref(),
+                );
+            }
+        }
+    }
+
     // Embedded executable / .dvm / .dbd warning even if specific rule didn't trigger
-    if has_hard_embedded && !has_cheat_rule {
-        has_cheat_rule = true;
-        findings.push(ScannerFinding {
+    if has_hard_embedded && !hits.has_cheat_rule {
+        hits.has_cheat_rule = true;
+        hits.highest_sev = Some(Severity::Critical);
+        hits.findings.push(ScannerFinding {
             id: format!("jar-embedded-bin-{}", &sha256[..8]),
             category: "mod".to_string(),
             severity: Severity::Critical,
@@ -1074,8 +2029,8 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
 
-    if !zip_anomalies.is_empty() && findings.is_empty() {
-        findings.push(ScannerFinding {
+    if !zip_anomalies.is_empty() && hits.findings.is_empty() {
+        hits.findings.push(ScannerFinding {
             id: format!("jar-zip-anom-{}", &sha256[..8]),
             category: "mod".to_string(),
             severity: Severity::Medium,
@@ -1095,24 +2050,27 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         .as_deref()
         .map(|id| rules.is_conditional_mod(id))
         .unwrap_or(false)
-        || has_conditional_rule;
+        || hits.has_conditional_rule;
 
-    let status = if has_cheat_rule {
+    let status = if hits.has_cheat_rule {
         "cheat".to_string()
-    } else if has_forbidden_mod_rule {
+    } else if hits.has_forbidden_mod_rule {
         "forbidden".to_string()
     } else if allowed_meta.is_some() && zip_anomalies.is_empty() && !has_hard_embedded {
         "allowed".to_string()
     } else if is_conditional {
         "conditional".to_string()
-    } else if obfuscated || !zip_anomalies.is_empty() || !embedded_files.is_empty() {
+    } else if obfuscated
+        || !zip_anomalies.is_empty()
+        || (!item.is_version_jar && !embedded_files.is_empty())
+    {
         "suspicious".to_string()
     } else {
         "unknown".to_string()
     };
 
     if status == "cheat" || status == "forbidden" || status == "suspicious" {
-        let sev = highest_sev.unwrap_or(if status == "cheat" {
+        let sev = hits.highest_sev.unwrap_or(if status == "cheat" {
             Severity::Critical
         } else {
             Severity::Medium
@@ -1125,10 +2083,10 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
             source: "mods".to_string(),
             severity: Some(sev),
             title: format!("Мод: {}", manifest.name.as_deref().unwrap_or(&filename)),
-            description: if triggers.is_empty() {
+            description: if hits.triggers.is_empty() {
                 Some(zip_anomalies.join("; "))
             } else {
-                Some(triggers.join(", "))
+                Some(hits.triggers.join(", "))
             },
             file_path: Some(path_str.clone()),
             path: Some(path_str.clone()),
@@ -1137,9 +2095,6 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         });
     }
 
-    let mut ns_vec: Vec<String> = namespaces.into_iter().collect();
-    ns_vec.sort();
-    ns_vec.truncate(20);
     zip_anomalies.truncate(10);
     embedded_files.truncate(20);
     nested_jars.truncate(20);
@@ -1156,7 +2111,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
     } else if is_spoofed_mod {
         Some(format!(
             "Замаскированный чит под популярный мод ({}).",
-            spoofed_mod_id.unwrap_or("unknown")
+            claimed_legit_mod.as_deref().unwrap_or("unknown")
         ))
     } else if !zip_anomalies.is_empty() {
         Some(zip_anomalies.join("; "))
@@ -1179,14 +2134,14 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
         version: manifest.version,
         loader: manifest.loader,
         minecraft_dir: item.minecraft_dir.clone(),
-        capabilities,
+        capabilities: hits.capabilities,
         obfuscated,
         zip_anomalies,
         asset_namespaces: ns_vec,
         embedded_files,
         nested_jars,
-        triggers,
-        matched_rules: matched_rule_ids,
+        triggers: hits.triggers,
+        matched_rules: hits.matched_rule_ids,
         notes,
         modified_at,
     };
@@ -1194,7 +2149,7 @@ fn analyze_single_jar(item: &DiscoveredJar, rules: &RuleEngine) -> Option<Analyz
     Some(AnalyzedJarOutcome {
         from_mods_dir: item.from_mods_dir,
         mod_entry,
-        findings,
+        findings: hits.findings,
         timeline,
     })
 }
@@ -1204,7 +2159,11 @@ pub fn analyze_jars<F>(
     rules: &RuleEngine,
     stats: &mut ScannerStats,
     mut on_progress: F,
-) -> (Vec<ScannerModEntry>, Vec<ScannerFinding>, Vec<ScannerTimelineEvent>)
+) -> (
+    Vec<ScannerModEntry>,
+    Vec<ScannerFinding>,
+    Vec<ScannerTimelineEvent>,
+)
 where
     F: FnMut(usize, usize, &str, &ScannerStats),
 {
@@ -1352,6 +2311,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1382,8 +2342,11 @@ mod tests {
             zw.write_all(br#"{"id":"testmod","name":"Test Mod","version":"2.0.0"}"#)
                 .unwrap();
             for i in 0..20 {
-                zw.start_file(format!("a/b/{}.class", (b'a' + (i % 20) as u8) as char), opts)
-                    .unwrap();
+                zw.start_file(
+                    format!("a/b/{}.class", (b'a' + (i % 20) as u8) as char),
+                    opts,
+                )
+                .unwrap();
                 zw.write_all(&[0xCA, 0xFE, 0xBA, 0xBE]).unwrap();
             }
             zw.finish().unwrap();
@@ -1396,6 +2359,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1416,7 +2380,7 @@ mod tests {
             0x00, 0x02, // constant_pool_count = 2 (1 entry)
             0x01, // CONSTANT_Utf8
         ];
-        let payload = b"com/official/mod/freecamHint";
+        let payload = b"net/xolt/freecam/KillAura";
         class_bytes.extend_from_slice(&(payload.len() as u16).to_be_bytes());
         class_bytes.extend_from_slice(payload);
 
@@ -1425,9 +2389,9 @@ mod tests {
             let mut zw = zip::ZipWriter::new(&mut cursor);
             let opts = zip::write::SimpleFileOptions::default();
             zw.start_file("fabric.mod.json", opts).unwrap();
-            zw.write_all(br#"{"id":"official-mod","name":"Official Mod (freecam compatible)","version":"1.0.0"}"#)
+            zw.write_all(br#"{"id":"freecam","name":"FreeCam","version":"1.0.0"}"#)
                 .unwrap();
-            zw.start_file("com/official/mod/Hint.class", opts).unwrap();
+            zw.start_file("net/xolt/freecam/Hint.class", opts).unwrap();
             zw.write_all(&class_bytes).unwrap();
             zw.finish().unwrap();
         }
@@ -1443,6 +2407,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1465,6 +2430,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1512,7 +2478,10 @@ mod tests {
         let cheat_class = build_class_with_utf8_constants(&["me/hidden/combat/KillAura"]);
         let jar_bytes = build_test_jar(
             r#"{"id":"sodium","name":"Sodium","version":"0.5.8"}"#,
-            &[("net/caffeinemc/mods/sodium/mixin/RenderMixin.class", &cheat_class)],
+            &[(
+                "net/caffeinemc/mods/sodium/mixin/RenderMixin.class",
+                &cheat_class,
+            )],
         );
         let tmp = TempJar::new("sodium-fabric-0.5.8.jar", &jar_bytes);
         let rules = RuleEngine::from_embedded();
@@ -1523,6 +2492,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1537,7 +2507,8 @@ mod tests {
         assert!(outcome
             .findings
             .iter()
-            .any(|f| f.severity == Severity::Critical && f.rule_id.as_deref() == Some("jar-spoofed-popular-mod")));
+            .any(|f| f.severity == Severity::Critical
+                && f.rule_id.as_deref() == Some("jar-spoofed-popular-mod")));
     }
 
     #[test]
@@ -1559,6 +2530,7 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             &rules,
         )
@@ -1573,7 +2545,8 @@ mod tests {
         assert!(outcome
             .findings
             .iter()
-            .any(|f| f.severity == Severity::Critical && f.rule_id.as_deref() == Some("bytecode-cheat-modules")));
+            .any(|f| f.severity == Severity::Critical
+                && f.rule_id.as_deref() == Some("bytecode-cheat-modules")));
     }
 
     #[test]
@@ -1587,7 +2560,8 @@ mod tests {
             r#"{"id":"legit-hud-mod","name":"Legit HUD","version":"1.0.0"}"#,
             &[("com/example/LegitHud.class", &clean_class)],
         );
-        let spoof_class = build_class_with_utf8_constants(&["me/hidden/KillAura", "me/hidden/AutoTotem"]);
+        let spoof_class =
+            build_class_with_utf8_constants(&["me/hidden/KillAura", "me/hidden/AutoTotem"]);
         let cheat_outside_bytes = build_test_jar(
             r#"{"id":"sodium","name":"Sodium","version":"0.5.8"}"#,
             &[("me/hidden/SodiumHack.class", &spoof_class)],
@@ -1603,18 +2577,21 @@ mod tests {
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: false,
+                is_version_jar: false,
             },
             DiscoveredJar {
                 path: tmp_mod.path.clone(),
                 minecraft_dir: Some("C:\\Users\\test\\AppData\\Roaming\\.minecraft".to_string()),
                 launcher: Some("Official".to_string()),
                 from_mods_dir: true,
+                is_version_jar: false,
             },
             DiscoveredJar {
                 path: tmp_cheat.path.clone(),
                 minecraft_dir: None,
                 launcher: None,
                 from_mods_dir: false,
+                is_version_jar: false,
             },
         ];
 
@@ -1630,5 +2607,180 @@ mod tests {
             .iter()
             .any(|m| m.filename == "sodium-download.jar" && m.status == "cheat"));
         assert!(!findings.is_empty());
+    }
+
+    #[test]
+    fn vanilla_proguard_version_jar_not_obfuscated_and_ignores_single_utf8_celestial() {
+        let mut cursor = Cursor::new(Vec::new());
+        {
+            let mut zw = zip::ZipWriter::new(&mut cursor);
+            let opts = zip::write::SimpleFileOptions::default();
+            let celestial_utf8 =
+                build_class_with_utf8_constants(&["celestial", "net/minecraft/client/Render"]);
+            for i in 0..26u8 {
+                let cls_name = format!("{}.class", (b'a' + i) as char);
+                zw.start_file(cls_name, opts).unwrap();
+                if i == 0 {
+                    zw.write_all(&celestial_utf8).unwrap();
+                } else {
+                    zw.write_all(&[0xCA, 0xFE, 0xBA, 0xBE]).unwrap();
+                }
+            }
+            zw.finish().unwrap();
+        }
+        let tmp = TempJar::new("1.21.11.jar", cursor.get_ref());
+        let rules = RuleEngine::from_embedded();
+        let jar = DiscoveredJar {
+            path: tmp.path.clone(),
+            minecraft_dir: Some(r"C:\Users\test\AppData\Roaming\.minecraft".to_string()),
+            launcher: Some("Official".to_string()),
+            from_mods_dir: false,
+            is_version_jar: true,
+        };
+
+        let outcome = analyze_single_jar(&jar, &rules).unwrap();
+        assert!(!outcome.mod_entry.obfuscated);
+        assert!(outcome.findings.is_empty());
+        assert_eq!(outcome.mod_entry.status, "unknown");
+
+        let mut stats = ScannerStats::default();
+        let (mods, findings, _) = analyze_jars(&[jar], &rules, &mut stats, |_, _, _, _| {});
+        assert!(mods.is_empty());
+        assert!(findings.is_empty());
+    }
+
+    #[test]
+    fn compat_path_and_utf8_mod_strings_do_not_trigger_cheat_or_forbidden() {
+        let compat_class = build_class_with_utf8_constants(&["nofog", "hitboxes"]);
+        let jar_bytes = build_test_jar(
+            r#"{"id":"shader-compat-helper","name":"Shader Compat Helper","version":"1.0.0"}"#,
+            &[("compat/replaymod/Hook.class", &compat_class)],
+        );
+        let tmp = TempJar::new("shader-compat-helper.jar", &jar_bytes);
+        let rules = RuleEngine::from_embedded();
+
+        let outcome = analyze_single_jar(
+            &DiscoveredJar {
+                path: tmp.path.clone(),
+                minecraft_dir: None,
+                launcher: None,
+                from_mods_dir: true,
+                is_version_jar: false,
+            },
+            &rules,
+        )
+        .unwrap();
+
+        assert_ne!(outcome.mod_entry.status, "cheat");
+        assert_ne!(outcome.mod_entry.status, "forbidden");
+        assert!(outcome.findings.is_empty());
+    }
+
+    #[test]
+    fn detects_disguised_armorhud_and_viafabricplus_with_platform_inject_or_aethereal_dll() {
+        let rules = RuleEngine::from_embedded();
+
+        // Case 1: disguised as armorhud with platform/inject/Bootstrap.class
+        let armorhud_bytes = build_test_jar(
+            r#"{"id":"armorhud","name":"ArmorHUD","version":"8.1.1"}"#,
+            &[("platform/inject/Bootstrap.class", &[0xCA, 0xFE, 0xBA, 0xBE])],
+        );
+        let tmp_armorhud = TempJar::new("armorhud-8.1.1.jar", &armorhud_bytes);
+        let out_armorhud = analyze_single_jar(
+            &DiscoveredJar {
+                path: tmp_armorhud.path.clone(),
+                minecraft_dir: None,
+                launcher: None,
+                from_mods_dir: true,
+                is_version_jar: false,
+            },
+            &rules,
+        )
+        .unwrap();
+        assert_eq!(out_armorhud.mod_entry.status, "cheat");
+        assert!(out_armorhud
+            .findings
+            .iter()
+            .any(|f| f.severity == Severity::Critical));
+
+        // Case 2: disguised as ViaFabricPlus with aethereal_native.dll
+        let via_bytes = build_test_jar(
+            r#"{"id":"viafabricplus","name":"ViaFabricPlus","version":"3.4.4"}"#,
+            &[("natives/windows-x64/aethereal_native.dll", b"MZ\x90\x00")],
+        );
+        let tmp_via = TempJar::new("ViaFabricPlus-3.4.4.jar", &via_bytes);
+        let out_via = analyze_single_jar(
+            &DiscoveredJar {
+                path: tmp_via.path.clone(),
+                minecraft_dir: None,
+                launcher: None,
+                from_mods_dir: true,
+                is_version_jar: false,
+            },
+            &rules,
+        )
+        .unwrap();
+        assert_eq!(out_via.mod_entry.status, "cheat");
+        assert!(out_via
+            .findings
+            .iter()
+            .any(|f| f.severity == Severity::Critical));
+    }
+
+    #[test]
+    fn legitimate_viafabricplus_with_1_8_expandhitbox_and_nested_viabedrock_is_not_flagged() {
+        let mut nested_cursor = Cursor::new(Vec::new());
+        {
+            let mut nzw = zip::ZipWriter::new(&mut nested_cursor);
+            let opts = zip::write::SimpleFileOptions::default();
+            nzw.start_file("fabric.mod.json", opts).unwrap();
+            nzw.write_all(br#"{"id":"viabedrock","name":"ViaBedrock","version":"0.0.16"}"#)
+                .unwrap();
+            nzw.start_file(
+                "net/raphimc/viabedrock/protocol/data/enums/bedrock/CameraAimAssistPresetPacketOperation.class",
+                opts,
+            )
+            .unwrap();
+            nzw.write_all(&[0xCA, 0xFE, 0xBA, 0xBE]).unwrap();
+            nzw.start_file(
+                "com/viaversion/viaversion/commands/ViaCommandManager.class",
+                opts,
+            )
+            .unwrap();
+            nzw.write_all(&[0xCA, 0xFE, 0xBA, 0xBE]).unwrap();
+            nzw.finish().unwrap();
+        }
+        let nested_jar_bytes = nested_cursor.into_inner();
+        let mixin_class =
+            build_class_with_utf8_constants(&["expandHitbox", "net/minecraft/world/entity/Entity"]);
+        let jar_bytes = build_test_jar(
+            r#"{"id":"viafabricplus","name":"ViaFabricPlus","version":"5.0.1"}"#,
+            &[
+                (
+                    "com/viaversion/viafabricplus/injection/mixin/features/v1_8/movement/MixinEntity.class",
+                    &mixin_class,
+                ),
+                ("META-INF/jars/ViaBedrock-0.0.16.jar", &nested_jar_bytes),
+            ],
+        );
+
+        let tmp = TempJar::new("ViaFabricPlus-5.0.1.jar", &jar_bytes);
+        let rules = RuleEngine::from_embedded();
+        let outcome = analyze_single_jar(
+            &DiscoveredJar {
+                path: tmp.path.clone(),
+                minecraft_dir: None,
+                launcher: None,
+                from_mods_dir: true,
+                is_version_jar: false,
+            },
+            &rules,
+        )
+        .unwrap();
+
+        assert_eq!(outcome.mod_entry.status, "unknown");
+        assert!(!outcome.mod_entry.obfuscated);
+        assert!(outcome.findings.is_empty());
+        assert!(outcome.mod_entry.triggers.is_empty());
     }
 }

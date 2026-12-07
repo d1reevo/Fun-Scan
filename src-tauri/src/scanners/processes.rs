@@ -39,6 +39,106 @@ fn is_jvm_process(name_lower: &str) -> bool {
     name_lower == "javaw.exe" || name_lower == "java.exe"
 }
 
+const KNOWN_LAUNCHER_EXECUTABLES: &[&str] = &[
+    "feather.exe",
+    "lunar client.exe",
+    "lunarclient.exe",
+    "badlion client.exe",
+    "labymod.exe",
+    "prismlauncher.exe",
+    "multimc.exe",
+    "modrinthapp.exe",
+    "curseforge.exe",
+    "tlauncher.exe",
+    "legacylauncher.exe",
+    "xmcl.exe",
+    "minecraft.exe",
+    "minecraftlauncher.exe",
+];
+
+const STANDALONE_CHEAT_EXECUTABLES: &[&str] = &[
+    "delta.exe",
+    "wildclient.exe",
+    "wild.exe",
+    "celestial.exe",
+    "nursultan.exe",
+    "expensive.exe",
+    "wexside.exe",
+    "akrien.exe",
+    "catlavan.exe",
+    "rockstar.exe",
+    "excellent.exe",
+    "minced.exe",
+    "doomsday.exe",
+    "venus.exe",
+    "nurik.exe",
+    "exortware.exe",
+];
+
+pub fn is_ignored_system_exe_path(exe_path: &str) -> bool {
+    let norm = exe_path.replace('/', "\\").to_ascii_lowercase();
+    norm.contains("\\windows\\system32\\")
+        || norm.contains("\\windows\\syswow64\\")
+        || norm.contains("\\windows\\winsxs\\")
+        || norm.contains("\\program files\\windowsapps\\")
+}
+
+pub fn is_known_launcher_exe(proc_name_lower: &str) -> bool {
+    let norm = proc_name_lower.trim().to_ascii_lowercase();
+    KNOWN_LAUNCHER_EXECUTABLES.contains(&norm.as_str())
+}
+
+pub fn is_standalone_cheat_exe(proc_name_lower: &str) -> bool {
+    let norm = proc_name_lower.trim().to_ascii_lowercase();
+    STANDALONE_CHEAT_EXECUTABLES.contains(&norm.as_str())
+}
+
+pub fn is_path_specific_or_anchored_process_rule(rule: &ScanRule, matched_pattern: &str) -> bool {
+    rule.match_mode != "contains" || matched_pattern.contains('\\') || matched_pattern.contains('/')
+}
+
+pub fn match_standalone_cheat_process<'a>(
+    rules: &'a RuleEngine,
+    proc_name: &str,
+    exe_path: Option<&str>,
+) -> (Vec<(&'a ScanRule, String)>, bool) {
+    let proc_lower = proc_name.trim().to_ascii_lowercase();
+    if proc_lower.is_empty() {
+        return (Vec::new(), false);
+    }
+    if let Some(path) = exe_path {
+        if !path.is_empty() && is_ignored_system_exe_path(path) {
+            return (Vec::new(), false);
+        }
+    }
+    if is_known_launcher_exe(&proc_lower) || is_jvm_process(&proc_lower) {
+        return (Vec::new(), false);
+    }
+
+    let mut hits: Vec<(&'a ScanRule, String)> = Vec::new();
+    let mut seen_rule_ids: HashSet<&'a str> = HashSet::new();
+
+    for (rule, pat) in rules.matching_rules("process", proc_name) {
+        if seen_rule_ids.insert(rule.id.as_str()) {
+            hits.push((rule, pat));
+        }
+    }
+    if let Some(path) = exe_path {
+        if !path.is_empty() {
+            for (rule, pat) in rules.matching_rules("process", path) {
+                if is_path_specific_or_anchored_process_rule(rule, &pat)
+                    && seen_rule_ids.insert(rule.id.as_str())
+                {
+                    hits.push((rule, pat));
+                }
+            }
+        }
+    }
+
+    let fallback_cheat_exe = hits.is_empty() && is_standalone_cheat_exe(&proc_lower);
+    (hits, fallback_cheat_exe)
+}
+
 pub fn is_minecraft_or_jvm_target(
     proc_name_lower: &str,
     exe_path: &str,
@@ -151,7 +251,9 @@ pub fn parse_unload_trace_buffer(
             *slot = u16::from_le_bytes([rec[off], rec[off + 1]]);
         }
         let nul_pos = u16s.iter().position(|&c| c == 0).unwrap_or(u16s.len());
-        let name = String::from_utf16_lossy(&u16s[..nul_pos]).trim().to_string();
+        let name = String::from_utf16_lossy(&u16s[..nul_pos])
+            .trim()
+            .to_string();
         if name.is_empty() {
             continue;
         }
@@ -165,7 +267,11 @@ pub fn parse_unload_trace_buffer(
         });
     }
 
-    parsed.sort_by(|a, b| b.sequence.cmp(&a.sequence).then_with(|| a.name.cmp(&b.name)));
+    parsed.sort_by(|a, b| {
+        b.sequence
+            .cmp(&a.sequence)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut deduped = Vec::with_capacity(parsed.len());
     let mut seen: HashSet<(String, u64)> = HashSet::new();
@@ -268,10 +374,7 @@ fn build_memory_needles(rules: &RuleEngine) -> Vec<MemoryNeedle<'_>> {
             }
             let lower = trimmed.to_ascii_lowercase();
             let ascii_lower = lower.as_bytes().to_vec();
-            let utf16_lower: Vec<u8> = lower
-                .encode_utf16()
-                .flat_map(|u| u.to_le_bytes())
-                .collect();
+            let utf16_lower: Vec<u8> = lower.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
             needles.push(MemoryNeedle {
                 rule,
                 pattern_text: trimmed.to_string(),
@@ -388,7 +491,10 @@ mod win {
     }
 
     fn to_wide_z(s: &str) -> Vec<u16> {
-        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+        OsStr::new(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
     }
 
     fn filetime_to_iso(ft: FILETIME) -> Option<String> {
@@ -641,13 +747,7 @@ mod win {
         if !hmsg.is_null() && !hstore.is_invalid() {
             let mut signer_size = 0u32;
             let q1 = unsafe {
-                CryptMsgGetParam(
-                    hmsg,
-                    CMSG_SIGNER_INFO_PARAM,
-                    0,
-                    None,
-                    &mut signer_size,
-                )
+                CryptMsgGetParam(hmsg, CMSG_SIGNER_INFO_PARAM, 0, None, &mut signer_size)
             };
             if q1.is_ok() && signer_size > 0 && signer_size < 65_536 {
                 let mut buf = vec![0u8; signer_size as usize];
@@ -714,13 +814,7 @@ mod win {
     fn read_cert_simple_name(cert: *const CERT_CONTEXT) -> Option<String> {
         let mut buf = [0u16; 256];
         let count = unsafe {
-            CertGetNameStringW(
-                cert,
-                CERT_NAME_SIMPLE_DISPLAY_TYPE,
-                0,
-                None,
-                Some(&mut buf),
-            )
+            CertGetNameStringW(cert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, None, Some(&mut buf))
         };
         if count > 1 {
             Some(utf16_z_to_string(&buf[..(count as usize - 1)]))
@@ -736,10 +830,7 @@ mod win {
         sha256: Option<String>,
     }
 
-    fn inspect_dll_cached(
-        path: &str,
-        cache: &mut HashMap<String, CachedDllMeta>,
-    ) -> CachedDllMeta {
+    fn inspect_dll_cached(path: &str, cache: &mut HashMap<String, CachedDllMeta>) -> CachedDllMeta {
         let key = path.to_ascii_lowercase();
         if let Some(cached) = cache.get(&key) {
             return cached.clone();
@@ -938,9 +1029,9 @@ mod win {
 
     fn snapshot_process_modules(pid: u32) -> Vec<RawModuleInfo> {
         let mut modules = Vec::new();
-        let Ok(mod_snap) = (unsafe {
-            CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid)
-        }) else {
+        let Ok(mod_snap) =
+            (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid) })
+        else {
             return modules;
         };
         let _mod_guard = HandleGuard(mod_snap);
@@ -1008,7 +1099,11 @@ mod win {
         let mut event_trace_ptr: *mut c_void = std::ptr::null_mut();
 
         unsafe {
-            rtl_unload_trace(&mut elem_size_ptr, &mut elem_count_ptr, &mut event_trace_ptr);
+            rtl_unload_trace(
+                &mut elem_size_ptr,
+                &mut elem_count_ptr,
+                &mut event_trace_ptr,
+            );
         }
 
         if elem_size_ptr.is_null() || elem_count_ptr.is_null() || event_trace_ptr.is_null() {
@@ -1044,10 +1139,7 @@ mod win {
 
             if let Some((rule, pat)) = dll_rules.first() {
                 suspicious = true;
-                reason = Some(format!(
-                    "Выгруженная DLL совпала с правилом: {}",
-                    rule.name
-                ));
+                reason = Some(format!("Выгруженная DLL совпала с правилом: {}", rule.name));
                 let fkey = format!(
                     "unloaded-dll-{pid}-{}-{}",
                     rule.id,
@@ -1134,14 +1226,15 @@ mod win {
 
             if pid > 4 && pid != self_pid {
                 let name_match = MINECRAFT_PROCESS_NAMES.contains(&proc_lower.as_str());
-                let name_hits = rules.matching_rules("process", &proc_name);
 
                 let handle_opt = unsafe {
-                    OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, false, pid)
+                    OpenProcess(
+                        PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ,
+                        false,
+                        pid,
+                    )
                 }
-                .or_else(|_| unsafe {
-                    OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-                })
+                .or_else(|_| unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) })
                 .ok();
 
                 if let Some(handle) = handle_opt {
@@ -1163,11 +1256,9 @@ mod win {
                         exe_path = String::from_utf16_lossy(&path_buf[..path_len as usize]);
                     }
 
-                    let exe_lower = exe_path.to_ascii_lowercase();
-                    let is_sys_dir = exe_lower.contains("\\windows\\system32\\")
-                        || exe_lower.contains("\\windows\\syswow64\\");
+                    let is_sys_dir = !exe_path.is_empty() && is_ignored_system_exe_path(&exe_path);
 
-                    if !is_sys_dir || name_match || !name_hits.is_empty() {
+                    if !is_sys_dir || name_match {
                         let command_line = query_process_command_line(handle).unwrap_or_default();
                         let raw_modules = snapshot_process_modules(pid);
                         let module_names_lower: Vec<String> =
@@ -1184,8 +1275,17 @@ mod win {
                             &command_line,
                             &module_names_lower,
                         );
+                        let (standalone_hits, fallback_cheat_exe) = if !is_mc {
+                            match_standalone_cheat_process(
+                                rules,
+                                &proc_name,
+                                (!exe_path.is_empty()).then_some(exe_path.as_str()),
+                            )
+                        } else {
+                            (Vec::new(), false)
+                        };
 
-                        if is_mc || !name_hits.is_empty() {
+                        if is_mc || !standalone_hits.is_empty() || fallback_cheat_exe {
                             on_item(&format!("{proc_name} (PID {pid})"), stats);
 
                             let mut started_at = None;
@@ -1210,7 +1310,7 @@ mod win {
                             }
 
                             if !is_mc {
-                                for (rule, pat) in &name_hits {
+                                for (rule, pat) in &standalone_hits {
                                     let key = format!("proc-{pid}-{}", rule.id);
                                     if seen_proc_findings.insert(key.clone()) {
                                         stats.triggers_found += 1;
@@ -1245,6 +1345,53 @@ mod win {
                                             severity: Some(rule.severity),
                                             title: format!("Запуск процесса {proc_name}"),
                                             description: Some(rule.name.clone()),
+                                            file_path: (!exe_path.is_empty())
+                                                .then(|| exe_path.clone()),
+                                            action: Some("process_running".to_string()),
+                                            ..Default::default()
+                                        });
+                                    }
+                                }
+                                if standalone_hits.is_empty() && fallback_cheat_exe {
+                                    let key = format!("proc-{pid}-standalone-cheat-exe");
+                                    if seen_proc_findings.insert(key.clone()) {
+                                        stats.triggers_found += 1;
+                                        outcome.findings.push(ScannerFinding {
+                                            id: key,
+                                            category: "cheat_client".to_string(),
+                                            severity: Severity::Critical,
+                                            title: format!(
+                                                "Запущен подозрительный процесс {proc_name} (PID {pid})"
+                                            ),
+                                            description: Some(
+                                                "Обнаружен исполняемый файл известного чит-клиента."
+                                                    .to_string(),
+                                            ),
+                                            rule_name: Some("Known Cheat Executable".to_string()),
+                                            rule_id: Some("standalone-cheat-exe".to_string()),
+                                            signature_name: Some(proc_name.clone()),
+                                            matched_value: Some(proc_lower.clone()),
+                                            file_path: (!exe_path.is_empty())
+                                                .then(|| exe_path.clone()),
+                                            path: (!exe_path.is_empty())
+                                                .then(|| exe_path.clone()),
+                                            pid: Some(pid),
+                                            process_name: Some(proc_name.clone()),
+                                            timestamp: started_at.clone(),
+                                            source: Some("process".to_string()),
+                                            ..Default::default()
+                                        });
+                                        outcome.timeline.push(ScannerTimelineEvent {
+                                            id: Some(format!("tl-proc-{pid}")),
+                                            timestamp: started_at
+                                                .clone()
+                                                .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
+                                            source: "process".to_string(),
+                                            severity: Some(Severity::Critical),
+                                            title: format!("Запуск процесса {proc_name}"),
+                                            description: Some(
+                                                "Исполняемый файл чит-клиента".to_string(),
+                                            ),
                                             file_path: (!exe_path.is_empty())
                                                 .then(|| exe_path.clone()),
                                             action: Some("process_running".to_string()),
@@ -1288,12 +1435,30 @@ mod win {
                                     });
                                 }
 
-                                // Match process name, full command line & exe path against process rules
-                                for cand in [&proc_name, &command_line, &exe_path] {
-                                    if cand.is_empty() {
+                                // Match process name, command line & path-specific exe rules against process rules
+                                let check_proc_name = !is_known_launcher_exe(&proc_lower)
+                                    && !is_jvm_process(&proc_lower);
+                                let check_exe_path =
+                                    !exe_path.is_empty() && !is_ignored_system_exe_path(&exe_path);
+                                for (idx, (cand, enabled)) in [
+                                    (proc_name.as_str(), check_proc_name),
+                                    (command_line.as_str(), !command_line.is_empty()),
+                                    (exe_path.as_str(), check_exe_path),
+                                ]
+                                .into_iter()
+                                .enumerate()
+                                {
+                                    if !enabled || cand.is_empty() {
                                         continue;
                                     }
                                     for (rule, pat) in rules.matching_rules("process", cand) {
+                                        if idx == 2
+                                            && !is_path_specific_or_anchored_process_rule(
+                                                rule, &pat,
+                                            )
+                                        {
+                                            continue;
+                                        }
                                         if rule.id == "jvm-agent-flag" && !java_agents.is_empty() {
                                             continue;
                                         }
@@ -1470,8 +1635,7 @@ mod win {
                                         description: launcher
                                             .as_deref()
                                             .map(|l| format!("Лаунчер: {l}")),
-                                        file_path: (!exe_path.is_empty())
-                                            .then(|| exe_path.clone()),
+                                        file_path: (!exe_path.is_empty()).then(|| exe_path.clone()),
                                         action: Some("process_active".to_string()),
                                         ..Default::default()
                                     });
@@ -1496,29 +1660,59 @@ mod win {
                             }
                         }
                     }
-                } else if !name_hits.is_empty() {
-                    on_item(&format!("{proc_name} (PID {pid})"), stats);
-                    for (rule, pat) in &name_hits {
-                        let key = format!("proc-{pid}-{}", rule.id);
-                        if seen_proc_findings.insert(key.clone()) {
-                            stats.triggers_found += 1;
-                            outcome.findings.push(ScannerFinding {
-                                id: key,
-                                category: rule.category.clone(),
-                                severity: rule.severity,
-                                title: format!(
-                                    "Запущен подозрительный процесс {proc_name} (PID {pid})"
-                                ),
-                                description: Some(rule.description.clone()),
-                                rule_name: Some(rule.name.clone()),
-                                rule_id: Some(rule.id.clone()),
-                                signature_name: Some(rule.name.clone()),
-                                matched_value: Some(pat.clone()),
-                                pid: Some(pid),
-                                process_name: Some(proc_name.clone()),
-                                source: Some("process".to_string()),
-                                ..Default::default()
-                            });
+                } else {
+                    let (standalone_hits, fallback_cheat_exe) =
+                        match_standalone_cheat_process(rules, &proc_name, None);
+                    if !standalone_hits.is_empty() || fallback_cheat_exe {
+                        on_item(&format!("{proc_name} (PID {pid})"), stats);
+                        for (rule, pat) in &standalone_hits {
+                            let key = format!("proc-{pid}-{}", rule.id);
+                            if seen_proc_findings.insert(key.clone()) {
+                                stats.triggers_found += 1;
+                                outcome.findings.push(ScannerFinding {
+                                    id: key,
+                                    category: rule.category.clone(),
+                                    severity: rule.severity,
+                                    title: format!(
+                                        "Запущен подозрительный процесс {proc_name} (PID {pid})"
+                                    ),
+                                    description: Some(rule.description.clone()),
+                                    rule_name: Some(rule.name.clone()),
+                                    rule_id: Some(rule.id.clone()),
+                                    signature_name: Some(rule.name.clone()),
+                                    matched_value: Some(pat.clone()),
+                                    pid: Some(pid),
+                                    process_name: Some(proc_name.clone()),
+                                    source: Some("process".to_string()),
+                                    ..Default::default()
+                                });
+                            }
+                        }
+                        if standalone_hits.is_empty() && fallback_cheat_exe {
+                            let key = format!("proc-{pid}-standalone-cheat-exe");
+                            if seen_proc_findings.insert(key.clone()) {
+                                stats.triggers_found += 1;
+                                outcome.findings.push(ScannerFinding {
+                                    id: key,
+                                    category: "cheat_client".to_string(),
+                                    severity: Severity::Critical,
+                                    title: format!(
+                                        "Запущен подозрительный процесс {proc_name} (PID {pid})"
+                                    ),
+                                    description: Some(
+                                        "Обнаружен исполняемый файл известного чит-клиента."
+                                            .to_string(),
+                                    ),
+                                    rule_name: Some("Known Cheat Executable".to_string()),
+                                    rule_id: Some("standalone-cheat-exe".to_string()),
+                                    signature_name: Some(proc_name.clone()),
+                                    matched_value: Some(proc_lower.clone()),
+                                    pid: Some(pid),
+                                    process_name: Some(proc_name.clone()),
+                                    source: Some("process".to_string()),
+                                    ..Default::default()
+                                });
+                            }
                         }
                     }
                 }
@@ -1620,33 +1814,52 @@ mod tests {
         let elem_count = 4usize;
         let mut buf = vec![0u8; elem_size * elem_count];
 
-        let write_entry = |slot: usize,
-                           buf: &mut [u8],
-                           base: u64,
-                           size: u64,
-                           seq: u32,
-                           ts: u32,
-                           name: &str| {
-            let off = slot * elem_size;
-            buf[off..off + 8].copy_from_slice(&base.to_le_bytes());
-            buf[off + 8..off + 16].copy_from_slice(&size.to_le_bytes());
-            buf[off + 16..off + 20].copy_from_slice(&seq.to_le_bytes());
-            buf[off + 20..off + 24].copy_from_slice(&ts.to_le_bytes());
-            let mut u16s: Vec<u16> = name.encode_utf16().collect();
-            u16s.truncate(31);
-            for (i, code) in u16s.iter().enumerate() {
-                buf[off + 0x1C + i * 2..off + 0x1C + i * 2 + 2]
-                    .copy_from_slice(&code.to_le_bytes());
-            }
-        };
+        let write_entry =
+            |slot: usize, buf: &mut [u8], base: u64, size: u64, seq: u32, ts: u32, name: &str| {
+                let off = slot * elem_size;
+                buf[off..off + 8].copy_from_slice(&base.to_le_bytes());
+                buf[off + 8..off + 16].copy_from_slice(&size.to_le_bytes());
+                buf[off + 16..off + 20].copy_from_slice(&seq.to_le_bytes());
+                buf[off + 20..off + 24].copy_from_slice(&ts.to_le_bytes());
+                let mut u16s: Vec<u16> = name.encode_utf16().collect();
+                u16s.truncate(31);
+                for (i, code) in u16s.iter().enumerate() {
+                    buf[off + 0x1C + i * 2..off + 0x1C + i * 2 + 2]
+                        .copy_from_slice(&code.to_le_bytes());
+                }
+            };
 
         // Slot 0: older unload
-        write_entry(0, &mut buf, 0x7FFA_1000_0000, 0x24000, 5, 0x6500_0001, "vec.dll");
+        write_entry(
+            0,
+            &mut buf,
+            0x7FFA_1000_0000,
+            0x24000,
+            5,
+            0x6500_0001,
+            "vec.dll",
+        );
         // Slot 1: empty unused slot (base == 0)
         // Slot 2: newer unload
-        write_entry(2, &mut buf, 0x7FFA_2000_0000, 0x18000, 12, 0x6500_0002, "inject.dll");
+        write_entry(
+            2,
+            &mut buf,
+            0x7FFA_2000_0000,
+            0x18000,
+            12,
+            0x6500_0002,
+            "inject.dll",
+        );
         // Slot 3: duplicate of slot 0 with lower sequence (should deduplicate)
-        write_entry(3, &mut buf, 0x7FFA_1000_0000, 0x24000, 2, 0x6500_0001, "VEC.DLL");
+        write_entry(
+            3,
+            &mut buf,
+            0x7FFA_1000_0000,
+            0x24000,
+            2,
+            0x6500_0001,
+            "VEC.DLL",
+        );
 
         let parsed = parse_unload_trace_buffer(&buf, elem_size, elem_count);
         assert_eq!(parsed.len(), 2);
@@ -1679,7 +1892,11 @@ mod tests {
 
         let pid = std::process::id();
         let Ok(handle) = (unsafe {
-            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, false, pid)
+            OpenProcess(
+                PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ,
+                false,
+                pid,
+            )
         }) else {
             return;
         };
@@ -1703,5 +1920,133 @@ mod tests {
                 .any(|d| d.name.eq_ignore_ascii_case("cabinet.dll")),
             "expected cabinet.dll in unloaded trace, got: {unloaded:?}"
         );
+    }
+
+    #[test]
+    fn ignores_system_and_windowsapps_paths_even_if_binary_matches_cheat_name() {
+        assert!(is_ignored_system_exe_path(r"C:\Windows\System32\delta.exe"));
+        assert!(is_ignored_system_exe_path(r"C:\Windows\SysWOW64\wild.exe"));
+        assert!(is_ignored_system_exe_path(
+            r"C:\Windows\WinSxS\amd64_test\celestial.exe"
+        ));
+        assert!(is_ignored_system_exe_path(
+            r"C:\Program Files\WindowsApps\Microsoft.Test_1.0\venus.exe"
+        ));
+        assert!(!is_ignored_system_exe_path(r"C:\Games\Delta\Delta.exe"));
+
+        let rules = RuleEngine {
+            version: "test".to_string(),
+            rules: vec![ScanRule {
+                id: "cheat-delta-exe".to_string(),
+                name: "Delta Client".to_string(),
+                category: "cheat_client".to_string(),
+                severity: Severity::Critical,
+                target_type: "process".to_string(),
+                target_types: vec!["process".to_string()],
+                match_mode: "regex".to_string(),
+                patterns: vec![r"(?:^|[\\/])delta\.exe$".to_string()],
+                description: String::new(),
+                enabled: true,
+            }],
+            allowed_sha256: HashMap::new(),
+            conditional_mods: HashSet::new(),
+            live_synced: false,
+        };
+
+        let (sys_hits, sys_fallback) = match_standalone_cheat_process(
+            &rules,
+            "delta.exe",
+            Some(r"C:\Windows\System32\delta.exe"),
+        );
+        assert!(sys_hits.is_empty() && !sys_fallback);
+
+        let (wa_hits, wa_fallback) = match_standalone_cheat_process(
+            &rules,
+            "venus.exe",
+            Some(r"C:\Program Files\WindowsApps\App_1.0\venus.exe"),
+        );
+        assert!(wa_hits.is_empty() && !wa_fallback);
+
+        let (real_hits, real_fallback) =
+            match_standalone_cheat_process(&rules, "Delta.exe", Some(r"D:\Soft\Delta.exe"));
+        assert_eq!(real_hits.len(), 1);
+        assert!(!real_fallback);
+
+        let (fallback_hits, fallback_flag) = match_standalone_cheat_process(
+            &rules,
+            "WildClient.exe",
+            Some(r"C:\Temp\WildClient.exe"),
+        );
+        assert!(fallback_hits.is_empty() && fallback_flag);
+    }
+
+    #[test]
+    fn never_flags_launchers_or_broad_user_path_prefixes() {
+        let contains_rule = ScanRule {
+            id: "broad-wild".to_string(),
+            name: "Broad Wild".to_string(),
+            category: "cheat_client".to_string(),
+            severity: Severity::Critical,
+            target_type: "process".to_string(),
+            target_types: vec!["process".to_string()],
+            match_mode: "contains".to_string(),
+            patterns: vec!["wild".to_string()],
+            description: String::new(),
+            enabled: true,
+        };
+        let path_regex_rule = ScanRule {
+            id: "path-nursultan".to_string(),
+            name: "Nursultan Path".to_string(),
+            category: "cheat_client".to_string(),
+            severity: Severity::Critical,
+            target_type: "process".to_string(),
+            target_types: vec!["process".to_string()],
+            match_mode: "regex".to_string(),
+            patterns: vec![r"[\\/]nursultan[\\/]".to_string()],
+            description: String::new(),
+            enabled: true,
+        };
+
+        assert!(!is_path_specific_or_anchored_process_rule(
+            &contains_rule,
+            "wild"
+        ));
+        assert!(is_path_specific_or_anchored_process_rule(
+            &path_regex_rule,
+            r"[\\/]nursultan[\\/]"
+        ));
+
+        let rules = RuleEngine {
+            version: "test".to_string(),
+            rules: vec![contains_rule, path_regex_rule],
+            allowed_sha256: HashMap::new(),
+            conditional_mods: HashSet::new(),
+            live_synced: false,
+        };
+
+        for launcher in [
+            "PrismLauncher.exe",
+            "ModrinthApp.exe",
+            "MinecraftLauncher.exe",
+            "javaw.exe",
+        ] {
+            let (hits, fb) = match_standalone_cheat_process(
+                &rules,
+                launcher,
+                Some(&format!(r"C:\Users\wild\AppData\Local\{launcher}")),
+            );
+            assert!(
+                hits.is_empty() && !fb,
+                "launcher {launcher} under C:\\Users\\wild should never be flagged"
+            );
+        }
+
+        // Broad contains rule must not flag normal non-launcher exe merely located under C:\Users\wild\
+        let (user_dir_hits, user_dir_fb) = match_standalone_cheat_process(
+            &rules,
+            "obs64.exe",
+            Some(r"C:\Users\wild\Tools\obs64.exe"),
+        );
+        assert!(user_dir_hits.is_empty() && !user_dir_fb);
     }
 }

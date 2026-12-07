@@ -16,6 +16,7 @@ pub struct DiscoveredJar {
     pub minecraft_dir: Option<String>,
     pub launcher: Option<String>,
     pub from_mods_dir: bool,
+    pub is_version_jar: bool,
 }
 
 #[derive(Debug, Default)]
@@ -27,21 +28,110 @@ pub struct FilesystemDiscovery {
     pub timeline: Vec<ScannerTimelineEvent>,
 }
 
-const KNOWN_CHEAT_ROOTS: &[(&str, &str)] = &[
-    ("C:\\Nursultan", "Nursultan"),
-    ("C:\\Celestial", "Celestial"),
-    ("C:\\Expensive", "Expensive"),
-    ("C:\\Catlavan", "Catlavan"),
-    ("C:\\Delta", "Delta"),
-    ("C:\\WexSide", "WexSide"),
-    ("C:\\Akrien", "Akrien"),
-    ("C:\\Wild", "Wild"),
-    ("C:\\Venus", "Venus"),
-    ("C:\\Doomsday", "Doomsday"),
-    ("C:\\Rockstar", "Rockstar"),
-    ("C:\\Excellent", "Excellent"),
-    ("C:\\Minced", "Minced"),
+const KNOWN_CHEAT_ROOT_FOLDERS: &[(&str, &str)] = &[
+    ("Nursultan", "Nursultan"),
+    ("Celestial", "Celestial"),
+    ("Expensive", "Expensive"),
+    ("Delta", "Delta"),
+    ("Wild", "Wild"),
+    ("WildClient", "WildClient"),
+    ("WexSide", "WexSide"),
+    ("Akrien", "Akrien"),
+    ("Catlavan", "Catlavan"),
+    ("Rockstar", "Rockstar"),
+    ("Excellent", "Excellent"),
+    ("Minced", "Minced"),
+    ("Doomsday", "Doomsday"),
+    ("Venus", "Venus"),
 ];
+
+pub fn fixed_drive_letters() -> Vec<char> {
+    #[cfg(windows)]
+    {
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+        use windows::core::PCWSTR;
+        use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+
+        const DRIVE_FIXED: u32 = 3;
+        let mask = unsafe { GetLogicalDrives() };
+        let mut drives = Vec::new();
+        if mask != 0 {
+            for i in 0..26u8 {
+                if (mask & (1u32 << i)) != 0 {
+                    let letter = (b'A' + i) as char;
+                    let root = format!("{letter}:\\");
+                    let wide: Vec<u16> = OsStr::new(&root)
+                        .encode_wide()
+                        .chain(std::iter::once(0))
+                        .collect();
+                    let dtype = unsafe { GetDriveTypeW(PCWSTR(wide.as_ptr())) };
+                    if dtype == DRIVE_FIXED {
+                        drives.push(letter);
+                    }
+                }
+            }
+        }
+        if drives.is_empty() {
+            drives.push('C');
+        }
+        drives
+    }
+    #[cfg(not(windows))]
+    {
+        vec!['C']
+    }
+}
+
+fn is_token_word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+pub fn matches_token_boundary(text_lower: &str, token_lower: &str) -> bool {
+    let bytes = text_lower.as_bytes();
+    let tbytes = token_lower.as_bytes();
+    if tbytes.is_empty() || bytes.len() < tbytes.len() {
+        return false;
+    }
+    let mut start = 0usize;
+    while let Some(rel) = text_lower[start..].find(token_lower) {
+        let idx = start + rel;
+        let end = idx + tbytes.len();
+        let left_ok = idx == 0 || !is_token_word_byte(bytes[idx - 1]);
+        let right_ok = end == bytes.len() || !is_token_word_byte(bytes[end]);
+        if left_ok && right_ok {
+            return true;
+        }
+        start = idx + 1;
+    }
+    false
+}
+
+pub fn is_cheat_config_name(name_lower: &str) -> bool {
+    CHEAT_CONFIG_TOKENS
+        .iter()
+        .any(|tok| matches_token_boundary(name_lower, tok))
+}
+
+pub fn is_version_jar_path(path: &Path) -> bool {
+    let Some(parent) = path.parent() else {
+        return false;
+    };
+    let mut saw_versions = false;
+    for comp in parent.components() {
+        if let std::path::Component::Normal(os) = comp {
+            let Some(name) = os.to_str() else {
+                continue;
+            };
+            if name.eq_ignore_ascii_case("versions") {
+                saw_versions = true;
+            } else if saw_versions && name.eq_ignore_ascii_case("mods") {
+                return false;
+            }
+        }
+    }
+    saw_versions
+}
 
 const CHEAT_CONFIG_TOKENS: &[&str] = &[
     "nursultan",
@@ -117,8 +207,10 @@ fn collect_matching_appdata_subdirs(base_dir: &Path, out: &mut Vec<(PathBuf, usi
         if SKIPPED_DIR_NAMES.iter().any(|skipped| dir_name == *skipped) {
             continue;
         }
-        let matches_token = CHEAT_CONFIG_TOKENS.iter().any(|tok| dir_name.contains(tok))
-            || APPDATA_FOLDER_TOKENS.iter().any(|tok| dir_name.contains(tok));
+        let matches_token = is_cheat_config_name(&dir_name)
+            || APPDATA_FOLDER_TOKENS
+                .iter()
+                .any(|tok| dir_name.contains(tok));
         if matches_token {
             out.push((entry.path(), 2));
         }
@@ -194,6 +286,7 @@ fn register_mc_dir(
                             minecraft_dir: Some(mc_path_str.clone()),
                             launcher: Some(launcher.to_string()),
                             from_mods_dir: true,
+                            is_version_jar: false,
                         });
                     }
                 }
@@ -239,7 +332,10 @@ fn discover_minecraft_installations(
         );
         register_mc_dir(
             "TLauncher",
-            &ad.join(".tlauncher").join("legacy").join("Minecraft").join("game"),
+            &ad.join(".tlauncher")
+                .join("legacy")
+                .join("Minecraft")
+                .join("game"),
             seen_dirs,
             seen_jars,
             discovery,
@@ -367,47 +463,60 @@ where
     let mut seen_files = HashSet::new();
     let mut seen_findings = HashSet::new();
 
-    let mut scan_roots = discover_minecraft_installations(&mut seen_dirs, &mut seen_jars, &mut discovery);
+    let mut scan_roots =
+        discover_minecraft_installations(&mut seen_dirs, &mut seen_jars, &mut discovery);
 
-    // Explicitly check known root cheat directories on C:\
-    for (root_str, cheat_label) in KNOWN_CHEAT_ROOTS {
-        let p = Path::new(root_str);
-        if p.exists() {
-            let ts = fs::metadata(p).ok().and_then(|m| system_time_iso(&m));
-            let finding_id = format!("fs-root-{}", cheat_label.to_ascii_lowercase());
-            if seen_findings.insert(finding_id.clone()) {
-                stats.triggers_found += 1;
-                discovery.findings.push(ScannerFinding {
-                    id: finding_id,
-                    category: "cheat_client".to_string(),
-                    severity: Severity::Critical,
-                    title: format!("Обнаружена папка чит-клиента {cheat_label}"),
-                    description: Some(format!(
-                        "В корне диска обнаружен каталог {root_str}, характерный для чит-клиента {cheat_label}."
-                    )),
-                    rule_name: Some(cheat_label.to_string()),
-                    matched_value: Some((*root_str).to_string()),
-                    file_path: Some((*root_str).to_string()),
-                    path: Some((*root_str).to_string()),
-                    timestamp: ts.clone(),
-                    detected_at: ts.clone(),
-                    source: Some("filesystem".to_string()),
-                    ..Default::default()
-                });
-                discovery.timeline.push(ScannerTimelineEvent {
-                    id: Some(format!("tl-fs-root-{}", cheat_label.to_ascii_lowercase())),
-                    timestamp: ts.unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
-                    source: "filesystem".to_string(),
-                    severity: Some(Severity::Critical),
-                    title: format!("Каталог чит-клиента {cheat_label}"),
-                    description: Some(format!("Обнаружен каталог {root_str}")),
-                    file_path: Some((*root_str).to_string()),
-                    path: Some((*root_str).to_string()),
-                    action: Some("directory_detected".to_string()),
-                    ..Default::default()
-                });
+    // Explicitly check known root cheat directories on all fixed local drives
+    for drive in fixed_drive_letters() {
+        for (folder_name, cheat_label) in KNOWN_CHEAT_ROOT_FOLDERS {
+            let root_str = format!("{drive}:\\{folder_name}");
+            let p = Path::new(&root_str);
+            if p.exists() {
+                let p_buf = p.to_path_buf();
+                let ts = fs::metadata(&p_buf).ok().and_then(|m| system_time_iso(&m));
+                let finding_id = format!(
+                    "fs-root-{}-{}",
+                    drive.to_ascii_lowercase(),
+                    folder_name.to_ascii_lowercase()
+                );
+                if seen_findings.insert(finding_id.clone()) {
+                    stats.triggers_found += 1;
+                    discovery.findings.push(ScannerFinding {
+                        id: finding_id,
+                        category: "cheat_client".to_string(),
+                        severity: Severity::Critical,
+                        title: format!("Обнаружена папка чит-клиента {cheat_label}"),
+                        description: Some(format!(
+                            "В корне диска обнаружен каталог {root_str}, характерный для чит-клиента {cheat_label}."
+                        )),
+                        rule_name: Some(cheat_label.to_string()),
+                        matched_value: Some(root_str.clone()),
+                        file_path: Some(root_str.clone()),
+                        path: Some(root_str.clone()),
+                        timestamp: ts.clone(),
+                        detected_at: ts.clone(),
+                        source: Some("filesystem".to_string()),
+                        ..Default::default()
+                    });
+                    discovery.timeline.push(ScannerTimelineEvent {
+                        id: Some(format!(
+                            "tl-fs-root-{}-{}",
+                            drive.to_ascii_lowercase(),
+                            folder_name.to_ascii_lowercase()
+                        )),
+                        timestamp: ts.unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
+                        source: "filesystem".to_string(),
+                        severity: Some(Severity::Critical),
+                        title: format!("Каталог чит-клиента {cheat_label}"),
+                        description: Some(format!("Обнаружен каталог {root_str}")),
+                        file_path: Some(root_str.clone()),
+                        path: Some(root_str),
+                        action: Some("directory_detected".to_string()),
+                        ..Default::default()
+                    });
+                }
+                scan_roots.push((p_buf, 4));
             }
-            scan_roots.push((p.to_path_buf(), 4));
         }
     }
 
@@ -447,7 +556,7 @@ where
                 stats.dirs_scanned += 1;
                 let dir_str = path.to_string_lossy().to_string();
                 let dir_name = entry.file_name().to_string_lossy().to_ascii_lowercase();
-                if CHEAT_CONFIG_TOKENS.iter().any(|tok| dir_name.contains(tok)) {
+                if is_cheat_config_name(&dir_name) {
                     let ts = entry.metadata().ok().and_then(|m| system_time_iso(&m));
                     discovery.configs.push(ScannerForensicEntry {
                         id: Some(format!("cfg-dir-{}", discovery.configs.len() + 1)),
@@ -496,6 +605,7 @@ where
                         minecraft_dir: None,
                         launcher: None,
                         from_mods_dir: false,
+                        is_version_jar: is_version_jar_path(path),
                     });
                 }
                 continue;
@@ -503,7 +613,18 @@ where
 
             let interesting_ext = matches!(
                 ext.as_str(),
-                "exe" | "dll" | "dvm" | "dbd" | "bat" | "cmd" | "ps1" | "cfg" | "json" | "toml" | "ini" | "txt"
+                "exe"
+                    | "dll"
+                    | "dvm"
+                    | "dbd"
+                    | "bat"
+                    | "cmd"
+                    | "ps1"
+                    | "cfg"
+                    | "json"
+                    | "toml"
+                    | "ini"
+                    | "txt"
             );
             if !interesting_ext {
                 continue;
@@ -518,6 +639,18 @@ where
 
             // Check rule hits against filename and full path
             let mut matched = rules.matching_rules(target, file_name);
+            if is_config_ext {
+                let lower_name = file_name.to_ascii_lowercase();
+                matched.retain(|(rule, pat)| {
+                    if rule.match_mode.eq_ignore_ascii_case("contains") {
+                        let pat_lower = pat.trim().to_ascii_lowercase();
+                        if !pat_lower.contains(['.', '/', '\\']) {
+                            return matches_token_boundary(&lower_name, &pat_lower);
+                        }
+                    }
+                    true
+                });
+            }
             if matched.is_empty() && !is_config_ext {
                 matched = rules.matching_rules(target, &path_str);
             }
@@ -549,7 +682,14 @@ where
                         path: Some(path_str.clone()),
                         timestamp: ts.clone(),
                         detected_at: ts.clone(),
-                        source: Some(if is_config_ext { "config" } else { "filesystem" }.to_string()),
+                        source: Some(
+                            if is_config_ext {
+                                "config"
+                            } else {
+                                "filesystem"
+                            }
+                            .to_string(),
+                        ),
                         ..Default::default()
                     });
 
@@ -572,7 +712,12 @@ where
                     discovery.timeline.push(ScannerTimelineEvent {
                         id: Some(format!("tl-fs-{}", discovery.timeline.len() + 1)),
                         timestamp: ts.unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
-                        source: if is_config_ext { "config" } else { "filesystem" }.to_string(),
+                        source: if is_config_ext {
+                            "config"
+                        } else {
+                            "filesystem"
+                        }
+                        .to_string(),
                         severity: Some(rule.severity),
                         title: format!("Файл: {file_name}"),
                         description: Some(rule.name.clone()),
@@ -584,7 +729,7 @@ where
                 }
             } else if is_config_ext {
                 let lower_name = file_name.to_ascii_lowercase();
-                if CHEAT_CONFIG_TOKENS.iter().any(|t| lower_name.contains(t)) {
+                if is_cheat_config_name(&lower_name) {
                     discovery.configs.push(ScannerForensicEntry {
                         id: Some(format!("cfg-tok-{}", discovery.configs.len() + 1)),
                         category: Some("config".to_string()),
@@ -604,4 +749,44 @@ where
     }
 
     discovery
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cheat_config_tokens_respect_word_boundaries() {
+        assert!(!is_cheat_config_name("celestial_sky.json"));
+        assert!(!is_cheat_config_name("impact_sound.json"));
+        assert!(!is_cheat_config_name("superimpact.cfg"));
+        assert!(is_cheat_config_name("celestial.json"));
+        assert!(is_cheat_config_name("celestial-client.json"));
+        assert!(is_cheat_config_name("impact.cfg"));
+        assert!(is_cheat_config_name("nursultan.json"));
+        assert!(is_cheat_config_name("meteor-client.json"));
+        assert!(is_cheat_config_name("baritone"));
+    }
+
+    #[test]
+    fn detects_version_jar_paths_accurately() {
+        assert!(is_version_jar_path(Path::new(
+            r"C:\Users\Player\AppData\Roaming\.minecraft\versions\1.21.11\1.21.11.jar"
+        )));
+        assert!(is_version_jar_path(Path::new(
+            "versions/1.21.11/1.21.11.jar"
+        )));
+        assert!(!is_version_jar_path(Path::new(
+            r"C:\Users\Player\AppData\Roaming\.minecraft\mods\sodium.jar"
+        )));
+        assert!(!is_version_jar_path(Path::new(
+            r"C:\Users\Player\AppData\Roaming\.minecraft\versions\1.21.11\mods\freecam.jar"
+        )));
+    }
+
+    #[test]
+    fn fixed_drive_letters_always_returns_non_empty() {
+        let drives = fixed_drive_letters();
+        assert!(!drives.is_empty());
+    }
 }

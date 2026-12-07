@@ -26,14 +26,32 @@ pub fn compute_verdict_and_score(
     partial_scan: bool,
     has_tamper: bool,
 ) -> (Verdict, u32) {
+    let mut has_cheat_or_critical = false;
+    let mut has_forbidden_mod = false;
     let mut has_detected = false;
     let mut has_warnings = partial_scan || has_tamper;
     let mut score: u32 = if partial_scan { 8 } else { 0 };
 
     for f in findings {
-        score = score.saturating_add(f.severity.score_weight());
+        let weight = match f.severity {
+            Severity::Critical => 40,
+            Severity::High => {
+                if f.category == "tamper" {
+                    15
+                } else {
+                    20
+                }
+            }
+            Severity::Medium => 10,
+            Severity::Low => 4,
+            Severity::Info => 0,
+        };
+        score = score.saturating_add(weight);
         match f.severity {
-            Severity::Critical => has_detected = true,
+            Severity::Critical => {
+                has_cheat_or_critical = true;
+                has_detected = true;
+            }
             Severity::High => {
                 if f.category != "tamper" {
                     has_detected = true;
@@ -48,13 +66,23 @@ pub fn compute_verdict_and_score(
 
     for m in mods {
         match m.status.as_str() {
-            "cheat" | "forbidden" => {
+            "cheat" => {
+                has_cheat_or_critical = true;
                 has_detected = true;
-                score = score.saturating_add(25);
+                score = score.saturating_add(45);
             }
-            "suspicious" | "conditional" => {
+            "forbidden" => {
+                has_forbidden_mod = true;
+                has_detected = true;
+                score = score.saturating_add(30);
+            }
+            "suspicious" => {
                 has_warnings = true;
-                score = score.saturating_add(10);
+                score = score.saturating_add(15);
+            }
+            "conditional" => {
+                has_warnings = true;
+                score = score.saturating_add(8);
             }
             _ => {
                 if m.obfuscated || !m.zip_anomalies.is_empty() {
@@ -65,18 +93,17 @@ pub fn compute_verdict_and_score(
         }
     }
 
-    let verdict = if has_detected {
-        score = score.max(60);
-        Verdict::Detected
+    if has_cheat_or_critical {
+        (Verdict::Detected, score.clamp(85, 100))
+    } else if has_forbidden_mod {
+        (Verdict::Detected, score.clamp(65, 78))
+    } else if has_detected {
+        (Verdict::Detected, score.clamp(65, 100))
     } else if has_warnings {
-        score = score.max(15).min(59);
-        Verdict::Warnings
+        (Verdict::Warnings, score.clamp(15, 64))
     } else {
-        score = 0;
-        Verdict::Clean
-    };
-
-    (verdict, score.min(100))
+        (Verdict::Clean, 0)
+    }
 }
 
 pub fn run_full_scan<F>(
@@ -239,9 +266,17 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::ScannerModEntry;
 
     #[test]
-    fn high_tamper_produces_warnings_capped_at_59_not_detected() {
+    fn clean_scan_produces_zero_score() {
+        let (verdict, score) = compute_verdict_and_score(&[], &[], false, false);
+        assert_eq!(verdict, Verdict::Clean);
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn high_tamper_produces_warnings_between_15_and_64_not_detected() {
         let findings = vec![ScannerFinding {
             id: "tamper-usn-disabled".to_string(),
             category: "tamper".to_string(),
@@ -251,11 +286,54 @@ mod tests {
         }];
         let (verdict, score) = compute_verdict_and_score(&findings, &[], true, true);
         assert_eq!(verdict, Verdict::Warnings);
-        assert!(score <= 59 && score >= 15);
+        assert!((15..=64).contains(&score), "got score {score}");
+
+        // Multiple warning-level signals stay capped at 64
+        let many_warnings: Vec<ScannerFinding> = (0..10)
+            .map(|i| ScannerFinding {
+                id: format!("warn-{i}"),
+                category: "tamper".to_string(),
+                severity: Severity::Medium,
+                title: "Warn".to_string(),
+                ..Default::default()
+            })
+            .collect();
+        let (v2, s2) = compute_verdict_and_score(&many_warnings, &[], false, true);
+        assert_eq!(v2, Verdict::Warnings);
+        assert_eq!(s2, 64);
     }
 
     #[test]
-    fn critical_tamper_and_high_non_tamper_produce_detected() {
+    fn forbidden_mod_produces_detected_between_65_and_78() {
+        let mods = vec![ScannerModEntry {
+            status: "forbidden".to_string(),
+            ..Default::default()
+        }];
+        let (v1, s1) = compute_verdict_and_score(&[], &mods, false, false);
+        assert_eq!(v1, Verdict::Detected);
+        assert!((65..=78).contains(&s1), "got score {s1}");
+
+        let many_forbidden = vec![
+            ScannerModEntry {
+                status: "forbidden".to_string(),
+                ..Default::default()
+            },
+            ScannerModEntry {
+                status: "forbidden".to_string(),
+                ..Default::default()
+            },
+            ScannerModEntry {
+                status: "forbidden".to_string(),
+                ..Default::default()
+            },
+        ];
+        let (v2, s2) = compute_verdict_and_score(&[], &many_forbidden, false, false);
+        assert_eq!(v2, Verdict::Detected);
+        assert_eq!(s2, 78);
+    }
+
+    #[test]
+    fn critical_tamper_cheat_mod_and_high_non_tamper_produce_detected() {
         let crit_tamper = vec![ScannerFinding {
             id: "tamper-crit".to_string(),
             category: "tamper".to_string(),
@@ -265,7 +343,15 @@ mod tests {
         }];
         let (v1, s1) = compute_verdict_and_score(&crit_tamper, &[], false, true);
         assert_eq!(v1, Verdict::Detected);
-        assert!(s1 >= 60);
+        assert!((85..=100).contains(&s1), "got score {s1}");
+
+        let cheat_mods = vec![ScannerModEntry {
+            status: "cheat".to_string(),
+            ..Default::default()
+        }];
+        let (v_cheat, s_cheat) = compute_verdict_and_score(&[], &cheat_mods, false, false);
+        assert_eq!(v_cheat, Verdict::Detected);
+        assert!((85..=100).contains(&s_cheat), "got score {s_cheat}");
 
         let high_cheat = vec![ScannerFinding {
             id: "dll-high".to_string(),
@@ -276,6 +362,6 @@ mod tests {
         }];
         let (v2, s2) = compute_verdict_and_score(&high_cheat, &[], false, false);
         assert_eq!(v2, Verdict::Detected);
-        assert!(s2 >= 60);
+        assert!(s2 >= 65);
     }
 }

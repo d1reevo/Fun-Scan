@@ -1,4 +1,6 @@
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -6,8 +8,7 @@ use serde_json::Value;
 
 use crate::models::{ScannerRulesSync, Severity};
 
-const EMBEDDED_SIGNATURES_JSON: &str =
-    include_str!("../../data/scanner-signatures.json");
+const EMBEDDED_SIGNATURES_JSON: &str = include_str!("../../data/scanner-signatures.json");
 const MAX_RULES_SYNC_BYTES: usize = 2 * 1024 * 1024;
 const MAX_SYNC_RULES: usize = 2_000;
 const MAX_RULE_PATTERNS: usize = 200;
@@ -94,8 +95,8 @@ pub struct RuleEngine {
 
 impl RuleEngine {
     pub fn from_embedded() -> Self {
-        let parsed: EmbeddedSignaturesDoc =
-            serde_json::from_str(EMBEDDED_SIGNATURES_JSON).unwrap_or(EmbeddedSignaturesDoc {
+        let parsed: EmbeddedSignaturesDoc = serde_json::from_str(EMBEDDED_SIGNATURES_JSON)
+            .unwrap_or(EmbeddedSignaturesDoc {
                 version: Value::String("embedded".to_string()),
                 rules: Vec::new(),
             });
@@ -240,10 +241,7 @@ impl RuleEngine {
     }
 
     pub fn rules_for_target<'a>(&'a self, target: &str) -> Vec<&'a ScanRule> {
-        self.rules
-            .iter()
-            .filter(|r| r.applies_to(target))
-            .collect()
+        self.rules.iter().filter(|r| r.applies_to(target)).collect()
     }
 }
 
@@ -426,19 +424,32 @@ fn wildcard_match(pattern: &str, text: &str) -> bool {
 }
 
 // Bounded regex matcher (case-insensitive, supports anchors ^/$, groups (...)/(?:...),
-// alternation |, classes [...], escapes \d \w \s \b \., and quantifiers ? * +).
+// alternation |, classes [...], escapes \d \D \w \W \s \S \b \B \., and quantifiers ? * + {m,n}).
 #[derive(Debug, Clone)]
 enum RegexNode {
     Literal(char),
     AnyChar,
     Digit,
+    NonDigit,
     Word,
+    NonWord,
     Space,
+    NonSpace,
     WordBoundary,
-    CharClass { negated: bool, items: Vec<ClassItem> },
+    NonWordBoundary,
+    StartAnchor,
+    EndAnchor,
+    CharClass {
+        negated: bool,
+        items: Vec<ClassItem>,
+    },
     Seq(Vec<RegexNode>),
     Alt(Vec<RegexNode>),
-    Repeat { inner: Box<RegexNode>, min: usize, max: Option<usize> },
+    Repeat {
+        inner: Box<RegexNode>,
+        min: usize,
+        max: Option<usize>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -446,8 +457,15 @@ enum ClassItem {
     Single(char),
     Range(char, char),
     Digit,
+    NonDigit,
     Word,
+    NonWord,
     Space,
+    NonSpace,
+}
+
+fn lowercase_char(ch: char) -> char {
+    ch.to_lowercase().next().unwrap_or(ch)
 }
 
 impl ClassItem {
@@ -456,8 +474,11 @@ impl ClassItem {
             Self::Single(c) => ch == c,
             Self::Range(a, b) => ch >= a && ch <= b,
             Self::Digit => ch.is_ascii_digit(),
+            Self::NonDigit => !ch.is_ascii_digit(),
             Self::Word => ch.is_alphanumeric() || ch == '_',
+            Self::NonWord => !(ch.is_alphanumeric() || ch == '_'),
             Self::Space => ch.is_whitespace(),
+            Self::NonSpace => !ch.is_whitespace(),
         }
     }
 }
@@ -503,6 +524,67 @@ impl<'a> RegexParser<'a> {
         if self.pos >= self.chars.len() {
             return inner;
         }
+        if self.chars[self.pos] == '{' {
+            let saved_pos = self.pos;
+            self.pos += 1;
+            let start_min = self.pos;
+            let mut min_val = 0usize;
+            while self.pos < self.chars.len() && self.chars[self.pos].is_ascii_digit() {
+                let d = (self.chars[self.pos] as u8 - b'0') as usize;
+                min_val = min_val.saturating_mul(10).saturating_add(d);
+                self.pos += 1;
+            }
+            if self.pos == start_min || self.pos >= self.chars.len() {
+                self.pos = saved_pos;
+                return inner;
+            }
+            let max_val = if self.chars[self.pos] == '}' {
+                self.pos += 1;
+                Some(min_val)
+            } else if self.chars[self.pos] == ',' {
+                self.pos += 1;
+                if self.pos >= self.chars.len() {
+                    self.pos = saved_pos;
+                    return inner;
+                }
+                if self.chars[self.pos] == '}' {
+                    self.pos += 1;
+                    None
+                } else {
+                    let start_max = self.pos;
+                    let mut m = 0usize;
+                    while self.pos < self.chars.len() && self.chars[self.pos].is_ascii_digit() {
+                        let d = (self.chars[self.pos] as u8 - b'0') as usize;
+                        m = m.saturating_mul(10).saturating_add(d);
+                        self.pos += 1;
+                    }
+                    if self.pos == start_max
+                        || self.pos >= self.chars.len()
+                        || self.chars[self.pos] != '}'
+                        || m < min_val
+                    {
+                        self.pos = saved_pos;
+                        return inner;
+                    }
+                    self.pos += 1;
+                    Some(m)
+                }
+            } else {
+                self.pos = saved_pos;
+                return inner;
+            };
+
+            if self.pos < self.chars.len() && self.chars[self.pos] == '?' {
+                self.pos += 1; // accept optional lazy modifier '?'
+            }
+
+            return RegexNode::Repeat {
+                inner: Box::new(inner),
+                min: min_val.min(64),
+                max: max_val.map(|m| m.min(64)),
+            };
+        }
+
         let q = match self.chars[self.pos] {
             '?' => Some((0, Some(1))),
             '*' => Some((0, None)),
@@ -529,6 +611,8 @@ impl<'a> RegexParser<'a> {
         self.pos += 1;
         match ch {
             '.' => RegexNode::AnyChar,
+            '^' => RegexNode::StartAnchor,
+            '$' => RegexNode::EndAnchor,
             '(' => {
                 // Skip non-capturing "(?:" or inline flags "(?i)"
                 if self.pos + 1 < self.chars.len() && self.chars[self.pos] == '?' {
@@ -557,7 +641,7 @@ impl<'a> RegexParser<'a> {
             }
             '[' => self.parse_char_class(),
             '\\' => self.parse_escape(),
-            other => RegexNode::Literal(other),
+            other => RegexNode::Literal(lowercase_char(other)),
         }
     }
 
@@ -569,10 +653,14 @@ impl<'a> RegexParser<'a> {
         self.pos += 1;
         match ch {
             'd' => RegexNode::Digit,
+            'D' => RegexNode::NonDigit,
             'w' => RegexNode::Word,
+            'W' => RegexNode::NonWord,
             's' => RegexNode::Space,
+            'S' => RegexNode::NonSpace,
             'b' => RegexNode::WordBoundary,
-            other => RegexNode::Literal(other),
+            'B' => RegexNode::NonWordBoundary,
+            other => RegexNode::Literal(lowercase_char(other)),
         }
     }
 
@@ -593,20 +681,32 @@ impl<'a> RegexParser<'a> {
                         items.push(ClassItem::Digit);
                         continue;
                     }
+                    'D' => {
+                        items.push(ClassItem::NonDigit);
+                        continue;
+                    }
                     'w' => {
                         items.push(ClassItem::Word);
+                        continue;
+                    }
+                    'W' => {
+                        items.push(ClassItem::NonWord);
                         continue;
                     }
                     's' => {
                         items.push(ClassItem::Space);
                         continue;
                     }
-                    other => other,
+                    'S' => {
+                        items.push(ClassItem::NonSpace);
+                        continue;
+                    }
+                    other => lowercase_char(other),
                 }
             } else {
                 let c = self.chars[self.pos];
                 self.pos += 1;
-                c
+                lowercase_char(c)
             };
 
             if self.pos + 1 < self.chars.len()
@@ -614,8 +714,17 @@ impl<'a> RegexParser<'a> {
                 && self.chars[self.pos + 1] != ']'
             {
                 self.pos += 1;
-                let end = self.chars[self.pos];
-                self.pos += 1;
+                let raw_end = if self.chars[self.pos] == '\\' && self.pos + 1 < self.chars.len() {
+                    self.pos += 1;
+                    let esc = self.chars[self.pos];
+                    self.pos += 1;
+                    esc
+                } else {
+                    let c = self.chars[self.pos];
+                    self.pos += 1;
+                    c
+                };
+                let end = lowercase_char(raw_end);
                 items.push(ClassItem::Range(cur.min(end), cur.max(end)));
             } else {
                 items.push(ClassItem::Single(cur));
@@ -628,12 +737,7 @@ impl<'a> RegexParser<'a> {
     }
 }
 
-fn eval_node(
-    node: &RegexNode,
-    text: &[char],
-    pos: usize,
-    steps: &mut usize,
-) -> Vec<usize> {
+fn eval_node(node: &RegexNode, text: &[char], pos: usize, steps: &mut usize) -> Vec<usize> {
     if *steps > 50_000 {
         return Vec::new();
     }
@@ -661,8 +765,22 @@ fn eval_node(
                 Vec::new()
             }
         }
+        RegexNode::NonDigit => {
+            if pos < text.len() && !text[pos].is_ascii_digit() {
+                vec![pos + 1]
+            } else {
+                Vec::new()
+            }
+        }
         RegexNode::Word => {
             if pos < text.len() && (text[pos].is_alphanumeric() || text[pos] == '_') {
+                vec![pos + 1]
+            } else {
+                Vec::new()
+            }
+        }
+        RegexNode::NonWord => {
+            if pos < text.len() && !(text[pos].is_alphanumeric() || text[pos] == '_') {
                 vec![pos + 1]
             } else {
                 Vec::new()
@@ -675,6 +793,13 @@ fn eval_node(
                 Vec::new()
             }
         }
+        RegexNode::NonSpace => {
+            if pos < text.len() && !text[pos].is_whitespace() {
+                vec![pos + 1]
+            } else {
+                Vec::new()
+            }
+        }
         RegexNode::WordBoundary => {
             let is_word = |idx: usize| -> bool {
                 idx < text.len() && (text[idx].is_alphanumeric() || text[idx] == '_')
@@ -682,6 +807,32 @@ fn eval_node(
             let prev = pos > 0 && is_word(pos - 1);
             let next = is_word(pos);
             if prev != next {
+                vec![pos]
+            } else {
+                Vec::new()
+            }
+        }
+        RegexNode::NonWordBoundary => {
+            let is_word = |idx: usize| -> bool {
+                idx < text.len() && (text[idx].is_alphanumeric() || text[idx] == '_')
+            };
+            let prev = pos > 0 && is_word(pos - 1);
+            let next = is_word(pos);
+            if prev == next {
+                vec![pos]
+            } else {
+                Vec::new()
+            }
+        }
+        RegexNode::StartAnchor => {
+            if pos == 0 {
+                vec![pos]
+            } else {
+                Vec::new()
+            }
+        }
+        RegexNode::EndAnchor => {
+            if pos == text.len() {
                 vec![pos]
             } else {
                 Vec::new()
@@ -725,6 +876,13 @@ fn eval_node(
             out.into_iter().collect()
         }
         RegexNode::Repeat { inner, min, max } => {
+            if matches!(&**inner, RegexNode::AnyChar) && max.is_none() {
+                let first = pos.saturating_add(*min);
+                if first <= text.len() {
+                    return (first..=text.len()).collect();
+                }
+                return Vec::new();
+            }
             let mut results = HashSet::new();
             let mut frontier = vec![pos];
             let mut count = 0usize;
@@ -757,6 +915,49 @@ fn eval_node(
     }
 }
 
+fn starts_with_start_anchor(node: &RegexNode) -> bool {
+    match node {
+        RegexNode::StartAnchor => true,
+        RegexNode::Seq(seq) => seq.first().map(starts_with_start_anchor).unwrap_or(false),
+        RegexNode::Alt(branches) => {
+            !branches.is_empty() && branches.iter().all(starts_with_start_anchor)
+        }
+        _ => false,
+    }
+}
+
+struct CachedRegex {
+    ast: RegexNode,
+    anchor_start: bool,
+}
+
+thread_local! {
+    static REGEX_AST_CACHE: RefCell<HashMap<String, Rc<CachedRegex>>> =
+        RefCell::new(HashMap::with_capacity(256));
+}
+
+fn compile_cached_regex(pat: &str) -> Rc<CachedRegex> {
+    REGEX_AST_CACHE.with(|cell| {
+        if let Some(hit) = cell.borrow().get(pat) {
+            return Rc::clone(hit);
+        }
+        let pat_chars: Vec<char> = pat.chars().collect();
+        let mut parser = RegexParser {
+            chars: &pat_chars,
+            pos: 0,
+        };
+        let ast = parser.parse_alt();
+        let anchor_start = starts_with_start_anchor(&ast);
+        let compiled = Rc::new(CachedRegex { ast, anchor_start });
+        let mut map = cell.borrow_mut();
+        if map.len() >= 2048 {
+            map.clear();
+        }
+        map.insert(pat.to_string(), Rc::clone(&compiled));
+        compiled
+    })
+}
+
 pub fn bounded_regex_match(pattern: &str, candidate: &str) -> bool {
     let mut pat = pattern.trim();
     if pat.is_empty() || pat.len() > 512 {
@@ -766,46 +967,23 @@ pub fn bounded_regex_match(pattern: &str, candidate: &str) -> bool {
     if let Some(rest) = pat.strip_prefix("(?i)") {
         pat = rest;
     }
-
-    let anchor_start = pat.starts_with('^');
-    if anchor_start {
-        pat = &pat[1..];
-    }
-    let anchor_end = pat.ends_with('$') && !pat.ends_with("\\$");
-    if anchor_end {
-        pat = &pat[..pat.len() - 1];
-    }
-
-    let pat_chars: Vec<char> = pat.to_lowercase().chars().collect();
-    let text_chars: Vec<char> = candidate.to_lowercase().chars().collect();
-
-    if pat_chars.is_empty() {
+    if pat.is_empty() {
         return true;
     }
 
-    let mut parser = RegexParser {
-        chars: &pat_chars,
-        pos: 0,
-    };
-    let ast = parser.parse_alt();
+    let compiled = compile_cached_regex(pat);
+    let text_chars: Vec<char> = candidate.to_lowercase().chars().collect();
 
-    let start_range = if anchor_start {
-        0..1
+    let max_start = if compiled.anchor_start {
+        0
     } else {
-        0..(text_chars.len() + 1)
+        text_chars.len()
     };
 
     let mut steps = 0usize;
-    for start in start_range {
-        if start > text_chars.len() {
-            break;
-        }
-        let ends = eval_node(&ast, &text_chars, start, &mut steps);
-        if anchor_end {
-            if ends.contains(&text_chars.len()) {
-                return true;
-            }
-        } else if !ends.is_empty() {
+    for start in 0..=max_start {
+        let ends = eval_node(&compiled.ast, &text_chars, start, &mut steps);
+        if !ends.is_empty() {
             return true;
         }
         if steps > 50_000 {
@@ -846,7 +1024,10 @@ mod tests {
     #[test]
     fn supports_all_match_modes() {
         assert_eq!(
-            match_rule(&make_rule("contains", &["Nursultan"]), "C:\\Temp\\nursultan_dlc.jar"),
+            match_rule(
+                &make_rule("contains", &["Nursultan"]),
+                "C:\\Temp\\nursultan_dlc.jar"
+            ),
             Some("Nursultan".to_string())
         );
         assert_eq!(
@@ -855,15 +1036,24 @@ mod tests {
         );
         assert!(match_rule(&make_rule("exact", &["vec.dll"]), "other_vec.dll").is_none());
         assert_eq!(
-            match_rule(&make_rule("prefix", &["celestial"]), "CelestialClient-1.21.jar"),
+            match_rule(
+                &make_rule("prefix", &["celestial"]),
+                "CelestialClient-1.21.jar"
+            ),
             Some("celestial".to_string())
         );
         assert_eq!(
-            match_rule(&make_rule("suffix", &[".dvm"]), "assets/runtime/payload.DVM"),
+            match_rule(
+                &make_rule("suffix", &[".dvm"]),
+                "assets/runtime/payload.DVM"
+            ),
             Some(".dvm".to_string())
         );
         assert_eq!(
-            match_rule(&make_rule("glob", &["*expensive*3.1*.jar"]), "C:\\Mods\\Expensive_3.1_fix.jar"),
+            match_rule(
+                &make_rule("glob", &["*expensive*3.1*.jar"]),
+                "C:\\Mods\\Expensive_3.1_fix.jar"
+            ),
             Some("*expensive*3.1*.jar".to_string())
         );
         assert_eq!(
@@ -873,13 +1063,64 @@ mod tests {
             ),
             Some(r"^(?:killaura|triggerbot)_[0-9]+\.class$".to_string())
         );
-        assert!(
-            match_rule(
-                &make_rule("regex", &[r"^(?:killaura|triggerbot)_[0-9]+\.class$"]),
-                "KillAura_abc.class"
-            )
-            .is_none()
-        );
+        assert!(match_rule(
+            &make_rule("regex", &[r"^(?:killaura|triggerbot)_[0-9]+\.class$"]),
+            "KillAura_abc.class"
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn regex_supports_brace_quantifiers_internal_anchors_and_word_boundaries() {
+        // {m}, {m,}, {m,n} and lazy {m,n}?
+        let exact_m = make_rule("regex", &[r"^a{3}$"]);
+        assert!(match_rule(&exact_m, "AAA").is_some());
+        assert!(match_rule(&exact_m, "aa").is_none());
+        assert!(match_rule(&exact_m, "aaaa").is_none());
+
+        let min_open = make_rule("regex", &[r"^x\d{2,}$"]);
+        assert!(match_rule(&min_open, "x1").is_none());
+        assert!(match_rule(&min_open, "x12").is_some());
+        assert!(match_rule(&min_open, "x12345").is_some());
+
+        let range_mn = make_rule("regex", &[r"^[a-f0-9]{2,4}?\.dll$"]);
+        assert!(match_rule(&range_mn, "a.dll").is_none());
+        assert!(match_rule(&range_mn, "ab.dll").is_some());
+        assert!(match_rule(&range_mn, "1a2b.dll").is_some());
+        assert!(match_rule(&range_mn, "1a2b3.dll").is_none());
+
+        // Safe cap <= 64
+        let capped = make_rule("regex", &[r"^a{100}$"]);
+        assert!(match_rule(&capped, &"a".repeat(64)).is_some());
+        assert!(match_rule(&capped, &"a".repeat(65)).is_none());
+
+        // Invalid {..} falls back to literal '{'
+        let literal_brace = make_rule("regex", &[r"^foo\{bar\}$", r"^foo{bar}$", r"^a{5,2}$"]);
+        assert!(match_rule(&literal_brace, "foo{bar}").is_some());
+        assert!(match_rule(&literal_brace, "a{5,2}").is_some());
+
+        // Internal anchors ^ and $ inside groups/alternation
+        let exe_rule = make_rule("regex", &[r"(?:^|[\\/])delta\.exe$"]);
+        assert!(match_rule(&exe_rule, "delta.exe").is_some());
+        assert!(match_rule(&exe_rule, r"C:\Temp\Delta.exe").is_some());
+        assert!(match_rule(&exe_rule, "/tmp/delta.exe").is_some());
+        assert!(match_rule(&exe_rule, "notdelta.exe").is_none());
+        assert!(match_rule(&exe_rule, "delta.exe.bak").is_none());
+
+        // Word boundaries \b / \B and negated classes \D / \W / \S
+        let boundary_rule = make_rule("regex", &[r"\bwild\b"]);
+        assert!(match_rule(&boundary_rule, "wild.exe").is_some());
+        assert!(match_rule(&boundary_rule, "C:\\Games\\wild\\client.jar").is_some());
+        assert!(match_rule(&boundary_rule, "wildfire.jar").is_none());
+        assert!(match_rule(&boundary_rule, "wild_world.json").is_none());
+
+        let neg_escapes = make_rule("regex", &[r"^\D{2}\W\S+\B$"]);
+        assert!(match_rule(&neg_escapes, "ab-cd").is_none());
+        let neg_escapes_ok = make_rule("regex", &[r"^\D{2}\W\S+\b$"]);
+        assert!(match_rule(&neg_escapes_ok, "ab-cd").is_some());
+        assert!(match_rule(&neg_escapes_ok, "a1-cd").is_none());
+        assert!(match_rule(&make_rule("regex", &[r"^\Bfoo\B$"]), "xfooy").is_none());
+        assert!(match_rule(&make_rule("regex", &[r"x\Bfoo\By"]), "xfooy").is_some());
     }
 
     #[test]
@@ -896,9 +1137,7 @@ mod tests {
             conditional_mods: json!(["replaymod"]),
         });
 
-        let found = engine
-            .is_allowed_sha256(hash)
-            .expect("hash must be found");
+        let found = engine.is_allowed_sha256(hash).expect("hash must be found");
         assert_eq!(found.name.as_deref(), Some("TapeMouse"));
         assert!(engine.is_conditional_mod("ReplayMod"));
         assert!(engine.live_synced);
@@ -975,9 +1214,12 @@ mod tests {
         });
 
         let client = crate::telemetry::build_http_client().expect("build http client");
-        let engine =
-            RuleEngine::load_with_live_sync(&client, &format!("http://{addr}"), Some("fsk_test_1234"))
-                .await;
+        let engine = RuleEngine::load_with_live_sync(
+            &client,
+            &format!("http://{addr}"),
+            Some("fsk_test_1234"),
+        )
+        .await;
         let _ = handle.join();
 
         assert!(!engine.live_synced);
