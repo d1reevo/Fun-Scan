@@ -20,6 +20,163 @@ pub struct ForensicsOutcome {
     pub skipped_modules: Vec<ScannerSkippedModule>,
 }
 
+#[cfg(any(windows, test))]
+fn usn_severity(rule: &crate::rules::ScanRule, deleted_or_renamed: bool) -> Severity {
+    // Renaming or removing a name-only match is still not proof.
+    if deleted_or_renamed && !rule.id.starts_with("name-hint-") {
+        Severity::Critical
+    } else {
+        rule.severity
+    }
+}
+
+/// No directory walk here: correlate only JARs the existing filesystem scan
+/// has already hashed. Equal names do not prove identical content.
+pub(super) fn link_temp_hashes(
+    mods: &mut [crate::models::ScannerModEntry],
+    copies: &[(String, String, Option<String>)],
+    temp: &Path,
+) {
+    use std::collections::HashMap;
+    let mut by_hash: HashMap<&str, Vec<crate::models::ScannerForensicLink>> = HashMap::new();
+    if !temp.is_absolute() {
+        return;
+    }
+    let prefix = temp
+        .to_string_lossy()
+        .replace('\\', "/")
+        .trim_end_matches('/')
+        .to_lowercase()
+        + "/";
+    for (hash, path, modified) in copies {
+        if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            continue;
+        }
+        let normalized = path.replace('\\', "/").to_lowercase();
+        let Some(relative) = normalized.strip_prefix(&prefix) else {
+            continue;
+        };
+        if !relative.ends_with(".jar")
+            || relative
+                .split('/')
+                .any(|s| s == ".." || s == "." || s.is_empty())
+        {
+            continue;
+        }
+        let source = if relative
+            .split('/')
+            .any(|s| s.starts_with("rar$") || s.starts_with("rartemp"))
+        {
+            "rar_temp"
+        } else {
+            "temp"
+        };
+        let links = by_hash.entry(hash.as_str()).or_default();
+        if links.len() < 8 {
+            links.push(crate::models::ScannerForensicLink {
+                source: source.into(),
+                evidence_match: "sha256".into(),
+                timestamp: modified.clone(),
+                file_path: Some(path.clone()),
+            });
+        }
+    }
+    for m in mods {
+        if let Some(links) = m.sha256.as_deref().and_then(|key| by_hash.get(key)) {
+            for evidence in links {
+                if m.file_path != evidence.file_path && !m.forensic_links.contains(evidence) {
+                    m.forensic_links.push(evidence.clone());
+                }
+            }
+        }
+    }
+}
+
+/// USN v2 and v3 layouts have distinct 64-bit vs 128-bit reference numbers.
+/// Return parent reference, timestamp, reason and name offsets; skip unknown
+/// versions completely rather than associating garbage timestamps with JARs.
+fn usn_layout(record: &[u8], version: u16) -> Option<(u128, usize, usize, usize, usize)> {
+    match version {
+        2 if record.len() >= 60 => Some((
+            u64::from_le_bytes(record.get(16..24)?.try_into().ok()?) as u128,
+            32,
+            40,
+            56,
+            58,
+        )),
+        3 if record.len() >= 76 => Some((
+            u128::from_le_bytes(record.get(24..40)?.try_into().ok()?),
+            48,
+            56,
+            72,
+            74,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(any(windows, test))]
+fn deletion_match_key(drive: char, parent_id: u128, name: &str) -> Option<(char, u128, String)> {
+    if !drive.is_ascii_alphabetic()
+        || parent_id == 0
+        || name.contains(['/', '\\', ':'])
+        || !name.to_ascii_lowercase().ends_with(".jar")
+    {
+        return None;
+    }
+    Some((drive.to_ascii_uppercase(), parent_id, name.to_lowercase()))
+}
+
+#[cfg(test)]
+mod correlation_tests {
+    use super::*;
+    #[test]
+    fn links_require_hash_or_exact_journal_parent() {
+        let checksum = "ab".repeat(32);
+        let mut records = [crate::models::ScannerModEntry {
+            filename: "mod.jar".into(),
+            sha256: Some(checksum.clone()),
+            ..Default::default()
+        }];
+        let tmp = std::env::temp_dir();
+        let copy =
+            |rel: &str, key: String| (key, tmp.join(rel).to_string_lossy().into_owned(), None);
+        link_temp_hashes(
+            &mut records,
+            &[
+                copy("mod.jar", "00".repeat(32)),
+                copy("Rar$Test/renamed.jar", checksum.clone()),
+                copy("../sample.jar", checksum.clone()),
+            ],
+            &tmp,
+        );
+        assert_eq!(records[0].forensic_links.len(), 1);
+        assert_eq!(records[0].forensic_links[0].source, "rar_temp");
+        assert_ne!(
+            deletion_match_key('C', 32, "mod.jar"),
+            deletion_match_key('C', 3, "mod.jar")
+        );
+        assert_ne!(
+            deletion_match_key('D', 32, "mod.jar"),
+            deletion_match_key('C', 32, "mod.jar")
+        );
+        assert!(deletion_match_key('D', 0, "mod.jar").is_none());
+        assert!(deletion_match_key('D', 32, "../mod.jar").is_none());
+    }
+    #[test]
+    fn journal_records_keep_independent_ids_and_times() {
+        let mut v3 = [0u8; 76];
+        v3[24..40].copy_from_slice(&12345678901234567890u128.to_le_bytes());
+        assert_eq!(
+            usn_layout(&v3, 3),
+            Some((12345678901234567890, 48, 56, 72, 74))
+        );
+        assert_eq!(usn_layout(&v3[..60], 3), None);
+        assert_eq!(usn_layout(&v3, 4), None);
+        assert_eq!(usn_layout(&v3, 2), Some((0, 32, 40, 56, 58)));
+    }
+}
+
 fn filetime_u64_to_iso(ticks: u64) -> Option<String> {
     const WINDOWS_TICK: u64 = 10_000_000;
     const SEC_TO_UNIX_EPOCH: u64 = 11_644_473_600;
@@ -1127,7 +1284,68 @@ mod win {
         }
     }
 
+    /// Resolve only parents of JARs already included in this scan. The handle
+    /// asks for file attributes, not contents or write access. Never guess a
+    /// deleted file's path from an unrelated file with the same basename.
+    fn mod_path_index(
+        mods: &[crate::models::ScannerModEntry],
+    ) -> std::collections::HashMap<(char, u128, String), usize> {
+        use windows::Win32::Storage::FileSystem::{
+            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS,
+            FILE_READ_ATTRIBUTES,
+        };
+        let mut ids = std::collections::HashMap::new();
+        let mut parents = std::collections::HashMap::new();
+        for (i, m) in mods.iter().enumerate() {
+            let Some(path) = m.file_path.as_deref().map(Path::new) else {
+                continue;
+            };
+            let Some(parent) = path.parent() else {
+                continue;
+            };
+            let Some(filename) = path.file_name().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            let Some(raw) = parent.to_str() else {
+                continue;
+            };
+            if !parent.is_absolute() || !raw.as_bytes().get(1).is_some_and(|&b| b == b':') {
+                continue;
+            }
+            let Some(drive) = raw.chars().next() else {
+                continue;
+            };
+            let parent_id = *parents.entry(parent).or_insert_with(|| {
+                let wide = to_wide_z(raw);
+                let Ok(handle) = (unsafe {
+                    CreateFileW(
+                        PCWSTR(wide.as_ptr()),
+                        FILE_READ_ATTRIBUTES.0,
+                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                        None,
+                        OPEN_EXISTING,
+                        FILE_FLAG_BACKUP_SEMANTICS,
+                        None,
+                    )
+                }) else {
+                    return 0u128;
+                };
+                let guard = HandleGuard(handle);
+                let mut info = BY_HANDLE_FILE_INFORMATION::default();
+                if unsafe { GetFileInformationByHandle(guard.0, &mut info) }.is_err() {
+                    return 0;
+                }
+                (u128::from(info.nFileIndexHigh) << 32) | u128::from(info.nFileIndexLow)
+            });
+            if let Some(k) = deletion_match_key(drive, parent_id, filename) {
+                ids.insert(k, i);
+            }
+        }
+        ids
+    }
+
     pub fn scan_usn_journal_win(
+        mods: &mut [crate::models::ScannerModEntry],
         rules: &RuleEngine,
         outcome: &mut ForensicsOutcome,
         stats: &mut ScannerStats,
@@ -1141,6 +1359,7 @@ mod win {
 
         let drives = crate::scanners::filesystem::fixed_drive_letters();
         let mut seen_usn_hits: HashSet<String> = HashSet::new();
+        let mod_paths = mod_path_index(mods);
 
         for drive in drives {
             if stats.usn_records >= MAX_USN_RECORDS_TOTAL {
@@ -1294,10 +1513,11 @@ mod win {
                         data[offset + 4..offset + 6].try_into().unwrap_or([0; 2]),
                     );
 
-                    let (ts_off, reason_off, name_len_off, name_off_off) = if major_ver == 3 {
-                        (24usize, 48usize, 72usize, 74usize)
-                    } else {
-                        (16usize, 40usize, 56usize, 58usize)
+                    let Some((parent_id, ts_off, reason_off, name_len_off, name_off_off)) =
+                        usn_layout(&data[offset..offset + rec_len], major_ver)
+                    else {
+                        offset += rec_len;
+                        continue;
                     };
 
                     if name_off_off + 2 <= rec_len {
@@ -1324,7 +1544,11 @@ mod win {
                                 .unwrap_or([0; 2]),
                         ) as usize;
 
-                        if fn_len > 0 && fn_off + fn_len <= rec_len {
+                        if fn_len > 0
+                            && fn_len % 2 == 0
+                            && fn_off >= name_off_off + 2
+                            && fn_off + fn_len <= rec_len
+                        {
                             let name_bytes = &data[offset + fn_off..offset + fn_off + fn_len];
                             let u16s: Vec<u16> = name_bytes
                                 .chunks_exact(2)
@@ -1346,6 +1570,24 @@ mod win {
                                 || lower.ends_with(".dbd")
                                 || lower.ends_with(".pf");
 
+                            if reason & USN_REASON_FILE_DELETE != 0 && lower.ends_with(".jar") {
+                                if let Some(idx) = deletion_match_key(drive, parent_id, &file_name)
+                                    .and_then(|k| mod_paths.get(&k))
+                                {
+                                    let m = &mut mods[*idx];
+                                    let link = crate::models::ScannerForensicLink {
+                                        source: "usn".into(),
+                                        evidence_match: "path".into(),
+                                        timestamp: filetime_u64_to_iso(ts_raw),
+                                        file_path: m.file_path.clone(),
+                                    };
+                                    if m.forensic_links.len() < 16
+                                        && !m.forensic_links.contains(&link)
+                                    {
+                                        m.forensic_links.push(link);
+                                    }
+                                }
+                            }
                             if interesting_reason && interesting_ext {
                                 let hits = rules.matching_rules("usn", &file_name);
                                 if let Some((rule, pat)) = hits.first() {
@@ -1367,11 +1609,7 @@ mod win {
                                     let dedup = format!("usn-{}-{}", rule.id, lower);
                                     if seen_usn_hits.insert(dedup) {
                                         let ts_iso = filetime_u64_to_iso(ts_raw);
-                                        let sev = if is_del_or_ren {
-                                            Severity::Critical
-                                        } else {
-                                            rule.severity
-                                        };
+                                        let sev = usn_severity(rule, is_del_or_ren);
                                         stats.triggers_found += 1;
                                         outcome.usn_journal.push(ScannerForensicEntry {
                                             id: Some(format!(
@@ -1461,6 +1699,7 @@ pub fn collect_system_info(
 }
 
 pub fn run_forensics(
+    mods: &mut [crate::models::ScannerModEntry],
     is_admin: bool,
     elevation_note: Option<&str>,
     rules: &RuleEngine,
@@ -1497,7 +1736,7 @@ pub fn run_forensics(
     {
         win::scan_prefetch_win(rules, outcome, stats);
         win::scan_registry_win(rules, outcome, stats);
-        win::scan_usn_journal_win(rules, outcome, stats);
+        win::scan_usn_journal_win(mods, rules, outcome, stats);
     }
     #[cfg(not(windows))]
     {
@@ -1508,6 +1747,22 @@ pub fn run_forensics(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rename_or_deletion_does_not_turn_an_exact_name_into_proof() {
+        let rules = RuleEngine::from_embedded();
+        let mut count = 0;
+        for rule in rules.rules_for_target("usn") {
+            if rule.id.starts_with("name-hint-") {
+                assert_eq!(usn_severity(rule, true), Severity::Medium);
+                assert_eq!(usn_severity(rule, false), Severity::Medium);
+                count += 1;
+            }
+        }
+        assert_eq!(count, 10);
+        assert!(rules.matching_rules("usn", "delta.exe").iter()
+            .any(|(rule, _)| usn_severity(rule, true) == Severity::Critical));
+    }
 
     fn build_synthetic_v30_scca(
         metrics_off: u32,

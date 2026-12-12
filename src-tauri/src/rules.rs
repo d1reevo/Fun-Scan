@@ -8,7 +8,8 @@ use serde_json::Value;
 
 use crate::models::{ScannerRulesSync, Severity};
 
-const EMBEDDED_SIGNATURES_JSON: &str = include_str!("../../data/scanner-signatures.json");
+const EMBEDDED_SIGNATURES_JSON: &str =
+    include_str!("../../data/scanner-signatures.json");
 const MAX_RULES_SYNC_BYTES: usize = 2 * 1024 * 1024;
 const MAX_SYNC_RULES: usize = 2_000;
 const MAX_RULE_PATTERNS: usize = 200;
@@ -54,6 +55,17 @@ fn default_true() -> bool {
 }
 
 impl ScanRule {
+    // These legacy rules also match three entries in the exact-name dictionary.
+    // De-duplicate the name only, never hashes, path markers or archive contents.
+    pub fn overlaps_name_hint(&self, hint_id: &str) -> bool {
+        matches!(
+            (self.id.as_str(), hint_id),
+            ("cheat-arbuz" | "cheat-standalone-executables", "name-hint-arbuz")
+                | ("cheat-troxill", "name-hint-troxill")
+                | ("cheat-nightix", "name-hint-nightdlc")
+        )
+    }
+
     pub fn applies_to(&self, target: &str) -> bool {
         if !self.enabled {
             return false;
@@ -237,7 +249,20 @@ impl RuleEngine {
                 hits.push((rule, pat));
             }
         }
+        if !hits.is_empty() && matches!(target, "file" | "usn" | "process" | "jar") {
+            let filename = candidate.rsplit(['/', '\\']).next().unwrap_or(candidate);
+            if let Some(hint) = self.exact_name_hint(target, filename) {
+                hits.retain(|(rule, _)| !rule.overlaps_name_hint(hint));
+            }
+        }
         hits
+    }
+
+    pub fn exact_name_hint(&self, target: &str, filename: &str) -> Option<&str> {
+        self.rules.iter().find(|rule| {
+            rule.id.starts_with("name-hint-") && rule.match_mode == "exact"
+                && match_rule_for_target(rule, target, filename).is_some()
+        }).map(|rule| rule.id.as_str())
     }
 
     pub fn rules_for_target<'a>(&'a self, target: &str) -> Vec<&'a ScanRule> {
@@ -382,8 +407,23 @@ pub fn match_rule(rule: &ScanRule, candidate: &str) -> Option<String> {
             "suffix" => cand_lower.ends_with(&pat_lower),
             "glob" => wildcard_match(&pat_lower, &cand_lower),
             "regex" => bounded_regex_match(pat_trimmed, candidate),
-            // "contains" and any unknown mode default safely to substring search
-            _ => cand_lower.contains(&pat_lower),
+            "contains" => {
+                if rule.applies_to("jar")
+                    && !rule.applies_to("process")
+                    && !rule.applies_to("dll")
+                    && pat_lower.len() <= 10
+                    && pat_lower.bytes().all(|c| c.is_ascii_alphanumeric())
+                {
+                    // In archive names '_' delimits tokens just like '-' or '.'.
+                    cand_lower
+                        .split(|c: char| !c.is_alphanumeric())
+                        .any(|word| word == pat_lower)
+                } else {
+                    cand_lower.contains(&pat_lower)
+                }
+            }
+            // Unknown modes cannot safely be interpreted as a broad substring rule.
+            _ => false,
         };
 
         if matched {
@@ -1019,6 +1059,13 @@ mod tests {
         let engine = RuleEngine::from_embedded();
         assert!(!engine.rules.is_empty());
         assert!(engine.rules.iter().any(|r| r.id == "cheat-nursultan"));
+    }
+
+    #[test]
+    fn jar_tokens_respect_filename_separators_not_substrings() {
+        let rule = make_rule("contains", &["esp"]);
+        assert!(match_rule(&rule, "example/Respawn.class").is_none());
+        assert!(match_rule(&rule, "example/esp_config.json").is_some());
     }
 
     #[test]

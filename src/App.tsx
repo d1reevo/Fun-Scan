@@ -25,7 +25,9 @@ export function App() {
   const [backgroundUrl] = useState<string>(
     () => BACKGROUNDS[Math.floor(Math.random() * BACKGROUNDS.length)] ?? forest1,
   );
-  const [mode, setMode] = useState<'boot' | 'manual' | 'scanning'>('boot');
+  const [mode, setMode] = useState<'boot' | 'manual' | 'confirm' | 'scanning'>('boot');
+  const [pendingManual, setPendingManual] = useState<{ code: string; apiBaseUrl: string } | null>(null);
+  const [includeNetwork, setIncludeNetwork] = useState(false);
   const [githubUrl, setGithubUrl] = useState<string>(DEFAULT_GITHUB_URL);
   const [defaultApiUrl, setDefaultApiUrl] = useState<string>(DEFAULT_API_URL);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -69,13 +71,12 @@ export function App() {
         }
 
         if (info.hasSession) {
-          setMode('scanning');
+          setMode('confirm');
           setProgress((prev) => ({
             ...prev,
             stageLabel: 'Подготовка…',
             isAdmin: info.isAdmin,
           }));
-          await invoke('start_scan');
         } else {
           setMode('manual');
         }
@@ -104,24 +105,41 @@ export function App() {
       return;
     }
 
+    setPendingManual({ code, apiBaseUrl });
+    setIncludeNetwork(false);
+    setMode('confirm');
+  }, []);
+
+  const startConfirmed = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setManualError(null);
     try {
-      await invoke('start_manual_scan', { code, apiBaseUrl });
+      if (pendingManual) {
+        await invoke('start_manual_scan', { ...pendingManual, includeNetwork });
+      } else {
+        await invoke('start_scan', { includeNetwork });
+      }
       setMode('scanning');
-      setProgress({
-        stage: 'preparing',
-        stageLabel: 'Подготовка…',
-        percent: 2,
-        isAdmin: false,
-      });
+
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      setMode('manual');
       setManualError(message || 'Не удалось подключиться к сессии проверки.');
     } finally {
+      setPendingManual(null);
+      setIncludeNetwork(false);
       setIsSubmitting(false);
     }
-  }, []);
+  };
+
+  let reportOrigin = '';
+  try {
+    const url = new URL(pendingManual?.apiBaseUrl ?? defaultApiUrl);
+    if (url.protocol === 'https:' || url.protocol === 'http:') reportOrigin = url.origin;
+  } catch {
+    // Keep diagnostics disabled if the destination can't be displayed.
+  }
 
   const handleMinimize = useCallback(async () => {
     if (!isTauriRuntime()) return;
@@ -231,12 +249,34 @@ export function App() {
 
       <section className="center-stage" data-tauri-drag-region aria-live="polite">
         <div
-          className={`glass-hud-card ${mode === 'manual' ? 'glass-hud-card--manual' : ''}`}
+          className={`glass-hud-card ${mode === 'manual' || mode === 'confirm' ? 'glass-hud-card--manual' : ''}`}
           data-tauri-drag-region
         >
           <BrandMark />
 
-          {mode === 'manual' ? (
+          {mode === 'confirm' ? (
+            <div className="manual-form" data-tauri-drag-region="false">
+              <div style={{ fontSize: 13, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+                Отчёт для проверяющего: <strong>{reportOrigin || 'адрес недоступен'}</strong>
+              </div>
+              <label style={{ display: 'flex', gap: 9, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.45 }}>
+                <input
+                  type="checkbox"
+                  checked={includeNetwork}
+                  disabled={isSubmitting || !reportOrigin}
+                  onChange={(event) => setIncludeNetwork(event.target.checked)}
+                />
+                <span>
+                  Добавить в отчёт сеть Minecraft: один удалённый IP и порт на клиент,
+                  признак локального соединения, число клиентов и наличие VPN/TUN.
+                  Это необязательно и не меняет вердикт.
+                </span>
+              </label>
+              <button type="button" className="manual-submit" disabled={isSubmitting} onClick={startConfirmed}>
+                {isSubmitting ? 'Подключение…' : 'Начать проверку'}
+              </button>
+            </div>
+          ) : mode === 'manual' ? (
             <div className="manual-stage" data-tauri-drag-region="false">
               <ManualSessionForm
                 defaultApiUrl={defaultApiUrl}

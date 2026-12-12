@@ -246,7 +246,11 @@ fn get_bootstrap_info(state: State<'_, Arc<AppState>>) -> BootstrapInfo {
 }
 
 #[tauri::command]
-async fn start_scan(app: tauri::AppHandle, state: State<'_, Arc<AppState>>) -> Result<(), String> {
+async fn start_scan(
+    app: tauri::AppHandle,
+    state: State<'_, Arc<AppState>>,
+    include_network: Option<bool>,
+) -> Result<(), String> {
     let cfg = state
         .launch_config
         .lock()
@@ -302,6 +306,7 @@ async fn start_scan(app: tauri::AppHandle, state: State<'_, Arc<AppState>>) -> R
             cfg.api_base_url,
             cfg.site_url,
             false,
+            include_network.unwrap_or(false),
         )
         .await;
     });
@@ -315,6 +320,7 @@ async fn start_manual_scan(
     state: State<'_, Arc<AppState>>,
     code: String,
     api_base_url: String,
+    include_network: Option<bool>,
 ) -> Result<(), String> {
     let (session_code, one_time_token, normalized_api) =
         telemetry::parse_manual_pair(&code, &api_base_url)?;
@@ -380,6 +386,7 @@ async fn start_manual_scan(
             normalized_api,
             site_url,
             true,
+            include_network.unwrap_or(false),
         )
         .await;
     });
@@ -415,6 +422,7 @@ async fn execute_scan_task(
     api_base_url: String,
     site_url: Option<String>,
     already_connected: bool,
+    include_network: bool,
 ) {
     let is_admin = state.is_admin;
 
@@ -496,6 +504,7 @@ async fn execute_scan_task(
     let scan_result = tokio::task::spawn_blocking(move || {
         scanners::run_full_scan(
             Some(&code_for_blocking),
+            include_network,
             is_admin,
             elev_note.as_deref(),
             &rules,
@@ -692,6 +701,7 @@ pub fn run_headless(launch_config: LaunchConfig, elevation_note: Option<String>)
         let report = tokio::task::spawn_blocking(move || {
             scanners::run_full_scan(
                 Some(&code_for_blocking),
+                false,
                 is_admin,
                 elev_note.as_deref(),
                 &rules,

@@ -333,6 +333,10 @@ pub struct ScannerMinecraftInstall {
 #[serde(rename_all = "camelCase")]
 pub struct ScannerModCapability {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affects_verdict: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
@@ -346,7 +350,44 @@ pub struct ScannerModCapability {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct ScannerMethodHash {
+    pub name: String,
+    pub descriptor: String,
+    pub raw_code_hash: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ScannerClassHash {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub methods: Vec<ScannerMethodHash>,
+    pub name: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScannerForensicLink {
+    pub source: String,
+    #[serde(rename = "match")]
+    pub evidence_match: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timestamp: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct ScannerModEntry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub class_manifest: Vec<ScannerClassHash>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class_manifest_complete: Option<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forensic_links: Vec<ScannerForensicLink>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub filename: String,
@@ -476,7 +517,22 @@ pub struct ScannerMemoryHit {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct ScannerProcessNetwork {
+    // One established remote socket at most; never a list or the local address.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remote_ip: Option<std::net::IpAddr>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
+    pub loopback: Option<bool>,
+    pub minecraft_clients: u32,
+    pub vpn_active: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct ScannerProcessEntry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<ScannerProcessNetwork>,
     pub pid: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ppid: Option<u32>,

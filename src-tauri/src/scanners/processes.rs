@@ -1642,6 +1642,7 @@ mod win {
                                 }
 
                                 outcome.processes.push(ScannerProcessEntry {
+                                    network: None,
                                     pid,
                                     ppid: Some(ppid),
                                     name: proc_name,
@@ -1725,6 +1726,16 @@ mod win {
 
         outcome
     }
+}
+
+/// GUI opt-in for this scan only. Never inspect sockets in headless mode.
+pub(super) fn attach_network_summary(processes: &mut [ScannerProcessEntry], include_network: bool) {
+    #[cfg(windows)]
+    if include_network {
+        super::network_local::attach_summary(processes);
+    }
+    #[cfg(not(windows))]
+    let _ = (processes, include_network);
 }
 
 pub fn scan_processes<F>(

@@ -1,6 +1,9 @@
 pub mod filesystem;
 pub mod forensics;
 pub mod jar_analyzer;
+mod jvm;
+#[cfg(any(windows, test))]
+mod network_local;
 pub mod processes;
 
 use std::time::Instant;
@@ -108,6 +111,7 @@ pub fn compute_verdict_and_score(
 
 pub fn run_full_scan<F>(
     session_code: Option<&str>,
+    include_network: bool,
     is_admin: bool,
     elevation_note: Option<&str>,
     rules: &RuleEngine,
@@ -140,7 +144,7 @@ where
         "Процессы Windows",
         &stats,
     );
-    let proc_out = processes::scan_processes(rules, &mut stats, |item, st| {
+    let mut proc_out = processes::scan_processes(rules, &mut stats, |item, st| {
         emit_progress(
             "scanning_processes",
             "Проверка процессов javaw.exe, DLL и памяти…",
@@ -149,6 +153,7 @@ where
             st,
         );
     });
+    processes::attach_network_summary(&mut proc_out.processes, include_network);
     findings.extend(proc_out.findings);
     timeline.extend(proc_out.timeline);
 
@@ -178,7 +183,7 @@ where
         "JAR и классы",
         &stats,
     );
-    let (mods, jar_findings, jar_timeline) =
+    let (mut mods, jar_findings, jar_timeline) =
         jar_analyzer::analyze_jars(&fs_out.jars, rules, &mut stats, |done, total, item, st| {
             let pct = 55 + ((done * 22) / total.max(1)).min(22) as u8;
             emit_progress(
@@ -200,6 +205,7 @@ where
         &stats,
     );
     forensics::run_forensics(
+        &mut mods,
         is_admin,
         elevation_note,
         rules,

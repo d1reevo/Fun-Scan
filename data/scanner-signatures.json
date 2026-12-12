@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.05",
-  "generatedAt": "2026-12-07T09:05:10.143Z",
+  "version": "2026.12.12",
+  "generatedAt": "2026-12-12T17:48:30.561Z",
   "sourceSummary": {
     "forumModsCount": 133,
     "allowedModsCount": 62,
@@ -3986,6 +3986,244 @@
         "-xbootclasspath/a:"
       ],
       "description": "Загрузка стороннего агента/библиотеки в процесс Minecraft при старте JVM.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-sadnes",
+      "name": "Имя для сверки: sadnes",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "sadnes",
+        "sadnes.jar",
+        "sadnes.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-venusfree",
+      "name": "Имя для сверки: venusfree",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "venusfree",
+        "venusfree.jar",
+        "venusfree.exe",
+        "venus-free",
+        "venus-free.jar",
+        "venus-free.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-marafedovclient",
+      "name": "Имя для сверки: marafedovclient",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "marafedovclient",
+        "marafedovclient.jar",
+        "marafedovclient.exe",
+        "marafedov-client",
+        "marafedov-client.jar",
+        "marafedov-client.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-troxill",
+      "name": "Имя для сверки: troxill",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "troxill",
+        "troxill.jar",
+        "troxill.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-tsvetok",
+      "name": "Имя для сверки: цветок client",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "цветок client",
+        "цветок client.jar",
+        "цветок client.exe",
+        "tsvetokclient",
+        "tsvetokclient.jar",
+        "tsvetokclient.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-arbuz",
+      "name": "Имя для сверки: arbuz",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "arbuz",
+        "arbuz.jar",
+        "arbuz.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-nightdlc",
+      "name": "Имя для сверки: nightdlc",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "nightdlc",
+        "nightdlc.jar",
+        "nightdlc.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-brokke",
+      "name": "Имя для сверки: brokke",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "brokke",
+        "brokke.jar",
+        "brokke.exe",
+        "brokkeclient",
+        "brokkeclient.jar",
+        "brokkeclient.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-zakodlc",
+      "name": "Имя для сверки: zakodlc",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "zakodlc",
+        "zakodlc.jar",
+        "zakodlc.exe",
+        "zako-dlc",
+        "zako-dlc.jar",
+        "zako-dlc.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
+      "source": "builtin",
+      "enabled": true
+    },
+    {
+      "id": "name-hint-zenith-launcher",
+      "name": "Имя для сверки: zenith-launcher",
+      "category": "mod",
+      "severity": "medium",
+      "targetType": "jar",
+      "targetTypes": [
+        "jar",
+        "file",
+        "process",
+        "usn"
+      ],
+      "matchMode": "exact",
+      "patterns": [
+        "zenith-launcher",
+        "zenith-launcher.jar",
+        "zenith-launcher.exe",
+        "zenithlauncher",
+        "zenithlauncher.jar",
+        "zenithlauncher.exe"
+      ],
+      "description": "Совпало имя файла. Само по себе не доказывает подмену или использование чита.",
       "source": "builtin",
       "enabled": true
     }
